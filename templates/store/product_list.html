@@ -1,0 +1,269 @@
+{% extends 'base.html' %}
+{% block title %}
+  {% if selected_subcategory %}{{ selected_subcategory.name }}
+  {% elif selected_category %}{{ selected_category.name }}
+  {% elif query %}Search: {{ query }}
+  {% else %}All Products{% endif %} — ShopHub
+{% endblock %}
+
+{% block content %}
+
+<!-- ─── Category / Subcategory Hero Header ─── -->
+{% if selected_category %}
+<div style="background:linear-gradient(135deg,#1e293b,#334155);color:#fff;padding:28px 0 0;">
+  <div class="container">
+
+    <!-- Breadcrumb -->
+    <nav aria-label="breadcrumb" class="mb-2">
+      <ol class="breadcrumb mb-0" style="font-size:.82rem;">
+        <li class="breadcrumb-item"><a href="{% url 'store:home' %}" style="color:rgba(255,255,255,.6);">Home</a></li>
+        {% if selected_subcategory %}
+          <li class="breadcrumb-item">
+            <a href="{% url 'store:product_list' %}?category={{ selected_category.slug }}"
+               style="color:rgba(255,255,255,.6);">{{ selected_category.name }}</a>
+          </li>
+          <li class="breadcrumb-item active" style="color:#fff;">{{ selected_subcategory.name }}</li>
+        {% else %}
+          <li class="breadcrumb-item active" style="color:#fff;">{{ selected_category.name }}</li>
+        {% endif %}
+      </ol>
+    </nav>
+
+    <!-- Title row -->
+    <div class="d-flex align-items-center gap-3 mb-3">
+      <div style="font-size:2.2rem;line-height:1;">
+        {{ selected_category.description|slice:":2" }}
+      </div>
+      <div>
+        <h2 class="fw-700 mb-0" style="font-size:1.5rem;">
+          {% if selected_subcategory %}{{ selected_subcategory.name }}{% else %}{{ selected_category.name }}{% endif %}
+        </h2>
+        <p class="mb-0" style="font-size:.85rem;opacity:.75;">
+          {{ page_obj.paginator.count }} product{{ page_obj.paginator.count|pluralize }} found
+        </p>
+      </div>
+    </div>
+
+    <!-- Subcategory chips (only when parent is selected, not a sub) -->
+    {% if subcategories and not selected_subcategory %}
+    <div class="d-flex gap-2 flex-wrap pb-3" style="overflow-x:auto;scrollbar-width:none;">
+      <a href="{% url 'store:product_list' %}?category={{ selected_category.slug }}"
+         class="subcat-chip active" style="background:var(--accent);border-color:var(--accent);color:#fff;">
+        All {{ selected_category.name }}
+      </a>
+      {% for sub in subcategories %}
+        <a href="{% url 'store:product_list' %}?sub={{ sub.slug }}"
+           class="subcat-chip" style="background:rgba(255,255,255,.12);border-color:rgba(255,255,255,.25);color:#fff;">
+          {{ sub.description|slice:":2" }} {{ sub.name }}
+        </a>
+      {% endfor %}
+    </div>
+    {% elif subcategories and selected_subcategory %}
+    <div class="d-flex gap-2 flex-wrap pb-3" style="overflow-x:auto;scrollbar-width:none;">
+      <a href="{% url 'store:product_list' %}?category={{ selected_category.slug }}"
+         class="subcat-chip" style="background:rgba(255,255,255,.12);border-color:rgba(255,255,255,.25);color:#fff;">
+        All {{ selected_category.name }}
+      </a>
+      {% for sub in subcategories %}
+        <a href="{% url 'store:product_list' %}?sub={{ sub.slug }}"
+           class="subcat-chip {% if selected_subcategory.slug == sub.slug %}active{% endif %}"
+           style="{% if selected_subcategory.slug == sub.slug %}background:var(--accent);border-color:var(--accent);color:#fff;{% else %}background:rgba(255,255,255,.12);border-color:rgba(255,255,255,.25);color:#fff;{% endif %}">
+          {{ sub.description|slice:":2" }} {{ sub.name }}
+        </a>
+      {% endfor %}
+    </div>
+    {% endif %}
+
+  </div>
+</div>
+{% endif %}
+
+<!-- ─── Main Content ─── -->
+<div class="container py-4">
+
+  <!-- Mobile search -->
+  <form class="d-md-none mb-3" action="{% url 'store:product_list' %}" method="get">
+    <div class="input-group">
+      <input class="form-control" type="search" name="q" placeholder="Search products…" value="{{ query }}">
+      <button class="btn btn-primary" type="submit"><i class="bi bi-search"></i></button>
+    </div>
+  </form>
+
+  <div class="row g-4">
+
+    <!-- ── Left Sidebar ── -->
+    <div class="col-md-3 col-lg-2">
+      <div class="card p-3 mb-3">
+        <h6 class="fw-700 mb-3">Categories</h6>
+        <div class="d-flex flex-column gap-1">
+          <a href="{% url 'store:product_list' %}"
+             class="cat-sidebar-link {% if not selected_category %}active{% endif %}">
+            🛒 All Products
+          </a>
+
+          {% for cat in all_categories %}
+            <a href="{% url 'store:product_list' %}?category={{ cat.slug }}"
+               class="cat-sidebar-link {% if selected_category.slug == cat.slug %}active{% endif %}">
+              {{ cat.description|slice:":2" }} {{ cat.name }}
+            </a>
+            {% if selected_category.slug == cat.slug and cat.children.all %}
+              {% for sub in cat.children.all %}
+                <a href="{% url 'store:product_list' %}?sub={{ sub.slug }}"
+                   class="cat-sidebar-link cat-sidebar-sub {% if selected_subcategory.slug == sub.slug %}active{% endif %}">
+                  {{ sub.description|slice:":2" }} {{ sub.name }}
+                </a>
+              {% endfor %}
+            {% endif %}
+          {% endfor %}
+        </div>
+      </div>
+
+      <!-- Price filter -->
+      <div class="card p-3">
+        <h6 class="fw-700 mb-3">Price Range</h6>
+        <form method="get" action="{% url 'store:product_list' %}">
+          {% if selected_subcategory %}<input type="hidden" name="sub" value="{{ selected_subcategory.slug }}">
+          {% elif selected_category %}<input type="hidden" name="category" value="{{ selected_category.slug }}">{% endif %}
+          {% if query %}<input type="hidden" name="q" value="{{ query }}">{% endif %}
+          <div class="mb-2">
+            <label class="form-label small fw-500">Min (₹)</label>
+            <input type="number" name="min_price" class="form-control form-control-sm"
+                   value="{{ min_price }}" placeholder="0">
+          </div>
+          <div class="mb-2">
+            <label class="form-label small fw-500">Max (₹)</label>
+            <input type="number" name="max_price" class="form-control form-control-sm"
+                   value="{{ max_price }}" placeholder="5000">
+          </div>
+          <button type="submit" class="btn btn-primary btn-sm w-100">Apply</button>
+          {% if min_price or max_price %}
+            <a href="?{% if selected_subcategory %}sub={{ selected_subcategory.slug }}{% elif selected_category %}category={{ selected_category.slug }}{% endif %}"
+               class="btn btn-outline-secondary btn-sm w-100 mt-1">Clear</a>
+          {% endif %}
+        </form>
+      </div>
+    </div>
+
+    <!-- ── Products Grid ── -->
+    <div class="col-md-9 col-lg-10">
+
+      <!-- Toolbar -->
+      <div class="d-flex justify-content-between align-items-center mb-3 flex-wrap gap-2">
+        <div>
+          {% if query %}
+            <span class="fw-600">Results for "<span class="text-primary">{{ query }}</span>"</span>
+          {% elif selected_subcategory %}
+            <span class="fw-600">{{ selected_subcategory.name }}</span>
+          {% elif selected_category %}
+            <span class="fw-600">{{ selected_category.name }}</span>
+          {% else %}
+            <span class="fw-600">All Products</span>
+          {% endif %}
+          <span class="text-muted ms-2" style="font-size:.85rem;">
+            ({{ page_obj.paginator.count }} item{{ page_obj.paginator.count|pluralize }})
+          </span>
+        </div>
+
+        <form method="get" action="{% url 'store:product_list' %}" class="d-flex gap-2 align-items-center">
+          {% if selected_subcategory %}<input type="hidden" name="sub" value="{{ selected_subcategory.slug }}">
+         {% elif selected_category %}<input type="hidden" name="category" value="{{ selected_category.slug }}">{% endif %}
+          {% if query %}<input type="hidden" name="q" value="{{ query }}">{% endif %}
+          {% if min_price %}<input type="hidden" name="min_price" value="{{ min_price }}">{% endif %}
+          {% if max_price %}<input type="hidden" name="max_price" value="{{ max_price }}">{% endif %}
+          <label class="small text-muted mb-0 text-nowrap">Sort by:</label>
+
+          <select name="sort" class="form-select form-select-sm" style="width:auto;" onchange="this.form.submit()">
+  <option value="newest"{% if sort == "newest" %}selected{% endif %}>Newest</option>
+
+  <option value="price_asc" {% if sort == 'price_asc' %}selected{% endif %}>Price ↑</option>
+  <option value="price_desc" {% if sort == 'price_desc' %}selected{% endif %}>Price ↓</option>
+  <option value="popular" {% if sort == 'popular' %}selected{% endif %}>Popular</option>
+  <option value="name" {% if sort == 'name' %}selected{% endif %}>A–Z</option>
+</select>
+        </form>
+      </div>
+
+      <!-- Products -->
+      {% if page_obj %}
+        <div class="row g-3">
+          {% for product in page_obj %}
+            {% include 'includes/product_card.html' with product=product %}
+          {% endfor %}
+        </div>
+
+        <!-- Pagination -->
+        {% if page_obj.has_other_pages %}
+        <nav class="mt-4">
+          <ul class="pagination justify-content-center">
+            {% if page_obj.has_previous %}
+              <li class="page-item">
+                <a class="page-link" href="?page={{ page_obj.previous_page_number }}{% if query %}&q={{ query }}{% endif %}{% if selected_subcategory %}&sub={{ selected_subcategory.slug }}{% elif selected_category %}&category={{ selected_category.slug }}{% endif %}">
+                  <i class="bi bi-chevron-left"></i>
+                </a>
+              </li>
+            {% endif %}
+            {% for num in page_obj.paginator.page_range %}
+              {% if page_obj.number == num %}
+                <li class="page-item active"><span class="page-link">{{ num }}</span></li>
+              {% elif num > page_obj.number|add:'-3' and num < page_obj.number|add:'3' %}
+                <li class="page-item">
+                  <a class="page-link" href="?page={{ num }}{% if query %}&q={{ query }}{% endif %}{% if selected_subcategory %}&sub={{ selected_subcategory.slug }}{% elif selected_category %}&category={{ selected_category.slug }}{% endif %}">{{ num }}</a>
+                </li>
+              {% endif %}
+            {% endfor %}
+            {% if page_obj.has_next %}
+              <li class="page-item">
+                <a class="page-link" href="?page={{ page_obj.next_page_number }}{% if query %}&q={{ query }}{% endif %}{% if selected_subcategory %}&sub={{ selected_subcategory.slug }}{% elif selected_category %}&category={{ selected_category.slug }}{% endif %}">
+                  <i class="bi bi-chevron-right"></i>
+                </a>
+              </li>
+            {% endif %}
+          </ul>
+        </nav>
+        {% endif %}
+
+      {% else %}
+        <div class="text-center py-5">
+          <div style="font-size:4rem;">🔍</div>
+          <h5 class="fw-600 mt-3">No products found</h5>
+          <p class="text-muted">
+            {% if selected_subcategory %}
+              No products in <strong>{{ selected_subcategory.name }}</strong> yet.
+              Be the first to <a href="{% url 'accounts:seller_register' %}">sell here</a>!
+            {% elif selected_category %}
+              No products in <strong>{{ selected_category.name }}</strong> yet.
+            {% else %}
+              Try a different keyword or browse a category.
+            {% endif %}
+          </p>
+          <a href="{% url 'store:product_list' %}" class="btn btn-primary">View All Products</a>
+        </div>
+      {% endif %}
+
+    </div><!-- /products col -->
+  </div><!-- /row -->
+</div><!-- /container -->
+{% endblock %}
+
+{% block extra_css %}
+<style>
+  .cat-sidebar-link {
+    display: block;
+    padding: 7px 10px;
+    border-radius: 6px;
+    font-size: .85rem;
+    color: var(--text-dark);
+    text-decoration: none;
+    transition: background .15s;
+  }
+  .cat-sidebar-link:hover { background: #eff6ff; color: var(--primary); }
+  .cat-sidebar-link.active { background: var(--primary); color: #fff !important; font-weight: 600; }
+  .cat-sidebar-sub {
+    padding-left: 22px !important;
+    font-size: .82rem !important;
+    color: var(--text-muted) !important;
+  }
+  .cat-sidebar-sub.active { background: #eff6ff !important; color: var(--primary) !important; }
+  .cat-sidebar-sub:hover { color: var(--primary) !important; }
+</style>
+{% endblock %}

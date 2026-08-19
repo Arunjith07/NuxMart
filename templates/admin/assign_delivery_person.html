@@ -1,0 +1,25 @@
+{% extends 'admin/base_site.html' %}
+{% block content %}
+<h2>Assign Delivery Person</h2>
+<p>Selected orders: {{ orders|length }}</p>
+<form method="post">
+    {% csrf_token %}
+    <input type="hidden" name="action" value="assign_delivery_person">
+    <div class="form-group">
+        <label for= 'delivery_person'>Select Delivery Person</label>
+        <select name="delivery_person_id" class="form-control" required>
+            <option value="">--- Choose ---</option>
+            {% for p in delivery_persons %}
+            <option value="{{ p.id }}">{{ p.username }} ({{ p.get_full_name }})</option>
+            {% endfor %}
+        </select>
+    </div>
+    {% for order in orders %}
+        <input type="hidden" name="_selected_action" value="{{ order.id }}">
+    {% endfor %}
+    <div class="form-actions">
+        <button type="submit" class="btn btn-primary">Assign</button>
+        <a href="{% url 'admin:orders_order_changelist' %}" class="btn btn-secondary">Cancel</a>
+    </div>
+</form>
+{% endblock %}

@@ -1,0 +1,152 @@
+{% extends 'base.html' %}
+
+{% block title %}ANDRONUXSHOP - Best Online Shopping{% endblock %}
+
+{% block content %}
+
+<!-- HERO BANNER -->
+<section style="background: linear-gradient(135deg, #1e40af 0%, #2563eb 50%, #3b82f6 100%); color: #fff; padding: 80px 0;">
+  <div class="container">
+    <div class="row align-items-center">
+      <div class="col-md-6">
+        <h1 style="font-size: 3rem; font-weight: 800; line-height: 1.2;">
+          Shop Smarter,<br>
+          <span style="color: #fbbf24;">Save Bigger</span>
+        </h1>
+        <p class="mt-3 mb-4" style="font-size: 1.1rem; opacity: 0.9;">
+          Discover thousands of products from verified B2B sellers. Quality guaranteed.
+        </p>
+        <div class="d-flex gap-3 flex-wrap">
+          <a href="{% url 'store:product_list' %}" class="btn btn-warning btn-lg fw-600">
+            <i class="bi bi-bag me-2"></i>Shop Now
+          </a>
+          <a href="{% url 'accounts:seller_register' %}" class="btn btn-outline-light btn-lg">
+            <i class="bi bi-shop me-2"></i>Start Selling
+          </a>
+        </div>
+        <div class="d-flex gap-4 mt-4" style="font-size: 0.85rem; opacity: 0.8;">
+          <span><i class="bi bi-shield-check me-1"></i>Secure Payments</span>
+          <span><i class="bi bi-truck me-1"></i>Fast Delivery</span>
+          <span><i class="bi bi-arrow-return-left me-1"></i>Easy Returns</span>
+        </div>
+      </div>
+      <div class="col-md-6 text-center d-none d-md-block">
+        <div style="font-size: 10rem;">🛍️</div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- CATEGORIES -->
+<section class="py-5">
+  <div class="container">
+    <div class="d-flex justify-content-between align-items-center mb-4">
+      <h2 style="font-weight: 700;">Shop by Category</h2>
+      <a href="{% url 'store:product_list' %}" class="btn btn-outline-primary btn-sm">View All</a>
+    </div>
+    <div class="row g-3">
+      {% for cat in categories %}
+      <div class="col-6 col-md-3 col-lg-2">
+        <a href="{% url 'store:product_list' %}?category={{ cat.slug }}" class="text-decoration-none">
+          <div class="card text-center p-3 h-100" style="cursor:pointer;">
+            {% if cat.image %}
+              <img src="{{ cat.image.url }}" alt="{{ cat.name }}"
+                   style="width:60px;height:60px;object-fit:cover;border-radius:50%;margin:0 auto 10px;">
+            {% else %}
+              <div style="
+              width:60px;height:60px;background:#eff6ff;border-radius:50%;
+                           display:flex;align-items:center;justify-content:center;
+                           margin:0 auto 10px;font-size:1.8rem;">🏷️</div>
+            {% endif %}
+            <p class="mb-0 fw-600" style="font-size:0.9rem;color:#1e293b;">{{ cat.name }}</p>
+          </div>
+        </a>
+      </div>
+      {% empty %}
+        <div class="col-12 text-center text-muted py-3">No categories yet.</div>
+      {% endfor %}
+    </div>
+  </div>
+</section>
+
+<!-- FEATURED PRODUCTS -->
+{% if featured %}
+<section class="py-5" style="background:#fff;">
+  <div class="container">
+    <div class="d-flex justify-content-between align-items-center mb-4">
+      <div>
+        <h2 style="font-weight: 700;">⭐ Featured Products</h2>
+        <p class="text-muted mb-0">Handpicked by our team</p>
+      </div>
+      <a href="{% url 'store:product_list' %}" class="btn btn-outline-primary btn-sm">See All</a>
+    </div>
+    <div class="row g-3">
+      {% for product in featured %}
+        {% include 'includes/product_card.html' with product=product %}
+      {% endfor %}
+    </div>
+  </div>
+</section>
+{% endif %}
+
+<!-- PROMO BANNER -->
+<section class="py-4">
+  <div class="container">
+    <div class="row g-3">
+      <div class="col-md-4">
+        <div class="card p-4 text-center" style="background:#eff6ff;border-color:#bfdbfe;">
+          <i class="bi bi-truck fs-2 text-primary"></i>
+          <h6 class="fw-700 mt-2">Free Shipping</h6>
+          <p class="text-muted small mb-0">On orders above ₹500</p>
+        </div>
+      </div>
+      <div class="col-md-4">
+        <div class="card p-4 text-center" style="background:#f0fdf4;border-color:#bbf7d0;">
+          <i class="bi bi-shield-check fs-2 text-success"></i>
+          <h6 class="fw-700 mt-2">Secure Payments</h6>
+          <p class="text-muted small mb-0">Razorpay &amp; Stripe protected</p>
+        </div>
+      </div>
+      <div class="col-md-4">
+        <div class="card p-4 text-center" style="background:#fefce8;border-color:#fde68a;">
+          <i class="bi bi-arrow-return-left fs-2 text-warning"></i>
+          <h6 class="fw-700 mt-2">Easy Returns</h6>
+          <p class="text-muted small mb-0">7-day hassle-free return</p>
+        </div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- NEW ARRIVALS -->
+<section class="py-5">
+  <div class="container">
+    <div class="d-flex justify-content-between align-items-center mb-4">
+      <div>
+        <h2 style="font-weight: 700;">🆕 New Arrivals</h2>
+        <p class="text-muted mb-0">Fresh products just added</p>
+      </div>
+      <a href="{% url 'store:product_list' %}?sort=newest" class="btn btn-outline-primary btn-sm">View All</a>
+    </div>
+    <div class="row g-3">
+      {% for product in new_arrivals %}
+        {% include 'includes/product_card.html' with product=product %}
+      {% endfor %}
+    </div>
+  </div>
+</section>
+
+<!-- BECOME A SELLER CTA -->
+<section class="py-5" style="background: linear-gradient(135deg, #f97316, #ea580c); color:#fff;">
+  <div class="container text-center">
+    <h2 style="font-weight:800; font-size:2rem;">Want to Sell on ShopHub?</h2>
+    <p class="mt-2 mb-4" style="font-size:1.1rem; opacity:0.9;">
+      Join thousands of B2B sellers. Upload your products and reach millions of customers.
+    </p>
+    <a href="{% url 'accounts:seller_register' %}" class="btn btn-light btn-lg fw-600">
+      <i class="bi bi-shop me-2"></i>Register as a Seller
+    </a>
+  </div>
+</section>
+
+{% endblock %}

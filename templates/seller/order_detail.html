@@ -1,0 +1,203 @@
+{% extends 'base.html' %}
+{% load static %}
+
+{% block title %}Order #{{ order.order_number }} - Seller{% endblock %}
+
+{% block content %}
+<div class="container-fluid">
+    <div class="row">
+        <div class="col-md-2 p-0 seller-sidebar">
+            <div class="p-3"><h6 class="fw-700 text-primary">Seller Portal</h6></div>
+            <nav class="nav flex-column">
+                <a class="nav-link" href="{% url 'seller:dashboard' %}"><i class="bi bi-speedometer2 me-2"></i>Dashboard</a>
+                <a class="nav-link" href="{% url 'seller:products' %}"><i class="bi bi-box me-2"></i>My Products</a>
+                <a class="nav-link" href="{% url 'seller:upload_product' %}"><i class="bi bi-plus-circle me-2"></i>Add Product</a>
+                <a class="nav-link active" href="{% url 'seller:orders' %}"><i class="bi bi-bag me-2"></i>Orders</a>
+                <a class="nav-link" href="{% url 'seller:earnings' %}"><i class="bi bi-currency-rupee me-2"></i>Earnings</a>
+                <a class="nav-link" href="{% url 'seller:profile' %}"><i class="bi bi-shop me-2"></i>Shop Profile</a>
+            </nav>
+        </div>
+        <div class="col-md-10 p-4">
+            <div class="d-flex justify-content-between align-items-center mb-4">
+                <h3 class="fw-700">Order #{{ order.order_number }}</h3>
+                <div>
+                    <a href="{% url 'seller:orders' %}" class="btn btn-outline-secondary">
+                        <i class="bi bi-arrow-left"></i> Back
+                    </a>
+                    <a href="{% url 'orders:invoice' order.id %}" class="btn btn-info" target="_blank">
+                        <i class="bi bi-file-pdf"></i> Invoice
+                     </a>
+                 </div>
+            </div>
+
+            <!-- Order Status -->
+            <div class="card mb-4">
+                <div class="card-header bg-light">
+                    <h5 class="mb-0">Order Status</h5>
+                </div>
+                <div class="card-body">
+                    <div class="row align-items-center">
+                        <div class="col-md-6">
+                            <span class="badge 
+                                {% if order.status == 'pending' %}bg-warning
+                                {% elif order.status == 'confirmed' %}bg-info
+                                {% elif order.status == 'shipped' %}bg-primary
+                                {% elif order.status == 'delivered' %}bg-success
+                                {% elif order.status == 'cancelled' %}bg-danger
+                                {% else %}bg-secondary{% endif %} 
+                                fs-6 p-2">
+                                {{ order.get_status_display }}
+                            </span>
+                        </div>
+                        <div class="col-md-6 text-end">
+                            {% if is_accept_allowed %}
+                                <form action="{% url 'seller:accept_order' order.id %}" method="post" class="d-inline">
+                                    {% csrf_token %}
+                                    <button type="submit" class="btn btn-success btn-lg">
+                                        <i class="bi bi-check-circle"></i> Accept Order
+                                    </button>
+                                </form>
+                                <form action="{% url 'seller:reject_order' order.id %}" method="post" class="d-inline">
+                                    {% csrf_token %}
+                                    <button type="submit" class="btn btn-danger btn-lg" onclick="return confirm('Are you sure you want to reject this order?')">
+                                        <i class="bi bi-x-circle"></i> Reject
+                                    </button>
+                                </form>
+                            {% endif %}
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Customer Details -->
+            <div class="row">
+                <div class="col-md-6">
+                    <div class="card mb-4">
+                        <div class="card-header bg-light">
+                            <h5 class="mb-0"><i class="bi bi-person"></i> Customer Details</h5>
+                        </div>
+                        <div class="card-body">
+                            <p><strong>Name:</strong> {{ order.user.get_full_name|default:order.user.username }}</p>
+                            <p><strong>Email:</strong> {{ order.user.email }}</p>
+                            <p><strong>Phone:</strong> {{ order.user.phone|default:"Not provided" }}</p>
+                        </div>
+                    </div>
+                </div>
+                <div class="col-md-6">
+                    <div class="card mb-4">
+                        <div class="card-header bg-light">
+                            <h5 class="mb-0"><i class="bi bi-geo-alt"></i> Shipping Address</h5>
+                        </div>
+                        <div class="card-body">
+                            <p>{{ order.shipping_address }}</p>
+                            <p><strong>City:</strong> {{ order.shipping_city }}</p>
+                            <p><strong>Pincode:</strong> {{ order.shipping_pincode }}</p>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <!--
+             Details -->
+            <div class="card mb-4">
+                <div class="card-header bg-light">
+                    <h5 class="mb-0"><i class="bi bi-credit-card"></i> Payment Details</h5>
+                </div>
+                <div class="card-body">
+                    <div class="row">
+                        <div class="col-md-4">
+                            <strong>Method:</strong> {{ order.get_payment_method_display }}
+                        </div>
+                        <div class="col-md-4">
+                            <strong>Status:</strong>
+                            {% if order.payment_status %}
+                                <span class="badge bg-success">Paid</span>
+                            {% else %}
+                                <span class="badge bg-warning text-dark">Pending (COD)</span>
+                            {% endif %}
+                        </div>
+                        <div class="col-md-4">
+                            <strong>Date:</strong> {{ order.created_at|date:"d M Y H:i" }}
+                        </div>
+                    </div>
+                </div>
+            </div>
+            <!-----delivery details --->
+            <div class="card mb-3">
+    <div class="card-header bg-light">
+        <h5 class="mb-0"><i class="bi bi-truck"></i> Delivery Details</h5>
+    </div>
+    <div class="card-body">
+        <p><strong>Assigned Delivery Person:</strong>
+            {% if order.assigned_delivery_person %}
+                {{ order.assigned_delivery_person.username }}
+            {% else %}
+                <span class="text-muted">Not assigned yet</span>
+            {% endif %}
+        </p>
+        <p><strong>Picked Up At:</strong> {{ order.picked_up_at|date:"d M Y H:i"|default:"—" }}</p>
+        <p><strong>Delivered At:</strong> {{ order.delivered_at|date:"d M Y H:i"|default:"—" }}</p>
+    </div>
+</div>
+
+            <!-- Order Items -->
+            <div class="card">
+                <div class="card-header bg-light">
+                    <h5 class="mb-0"><i class="bi bi-boxes"></i> Order Items</h5>
+                </div>
+                <div class="card-body p-0">
+                    <div class="table-responsive">
+                        <table class="table table-hover mb-0">
+                            <thead>
+                                <tr>
+                                    <th>#</th>
+                                    <th>Product</th>
+                                    <th>Seller</th>
+                                    <th>Qty</th>
+                                    <th>Price</th>
+                                    <th>Subtotal</th>
+                                </tr>
+                            </thead>
+                            <tbody>
+                                 {% for item in order_items %}
+                                <tr {% if item.seller == request.user %}class="table-primary"{% endif %}>
+                                    <td>{{ forloop.counter }}</td>
+                                    <td>
+                                        {{ item.product.name }}
+                                        {% if item.seller == request.user %}
+                                            <span class="badge bg-info ms-1">Yours</span>
+                                        {% endif %}
+                                    </td>
+                                    <td>{{ item.seller.username|default:"ShopHub" }}</td>
+                                    <td>{{ item.quantity }}</td>
+                                    <td>₹{{ item.price }}</td>
+                                    <td>₹{% widthratio item.price 1 item.quantity %}</td>
+                                </tr>
+                                {% endfor %}
+                            </tbody>
+                            <tfoot>
+                                <!---<tr>
+                                    <th colspan="5" class="text-end">Subtotal:</th>
+                                    <td>₹{{ order.total_amount }}</td>
+                                </tr>--->
+                                <tr>
+                                    <th colspan="5" class="text-end">Shipping:</th>
+                                    <td>₹{{ order.shipping_charge }}</td>
+                                </tr>
+                                <tr class="fw-bold">
+                                    <th colspan="5" class="text-end">Grand Total:</th>
+                                    <td>₹{{ order.total_amount }}</td>
+                                </tr>
+                                <tr class="fw-bold text-primary">
+                                    <th colspan="5" class="text-end">Your Share:</th>
+                                    <td>₹{{ seller_total }}</td>
+                                </tr>
+                            </tfoot>
+                        </table>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}

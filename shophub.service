@@ -1,0 +1,24 @@
+# /etc/systemd/system/shophub.service
+# Phase 8 - Production systemd service for Gunicorn
+
+[Unit]
+Description=ShopHub Django Gunicorn Daemon
+After=network.target
+
+[Service]
+User=ubuntu
+Group=www-data
+WorkingDirectory=/path/to/ecommerce_project
+ExecStart=/path/to/ecommerce_env/bin/gunicorn \
+    --workers 3 \
+    --bind 127.0.0.1:8000 \
+    --timeout 60 \
+    --access-logfile /var/log/shophub/access.log \
+    --error-logfile /var/log/shophub/error.log \
+    ecommerce.wsgi:application
+Restart=always
+RestartSec=5
+EnvironmentFile=/path/to/ecommerce_project/.env
+
+[Install]
+WantedBy=multi-user.target

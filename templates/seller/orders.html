@@ -1,0 +1,137 @@
+{% extends 'base.html' %}
+{% load static %}
+
+{% block title %}Orders - ShopHub Seller{% endblock %}
+
+{% block content %}
+
+
+
+<div class="container-fluid">
+  <div class="row">
+    <div class="col-md-2 p-0 seller-sidebar">
+      <div class="p-3"><h6 class="fw-700 text-primary">Seller Portal</h6></div>
+      <nav class="nav flex-column">
+        <a class="nav-link" href="{% url 'seller:dashboard' %}"><i class="bi bi-speedometer2 me-2"></i>Dashboard</a>
+        <a class="nav-link" href="{% url 'seller:products' %}"><i class="bi bi-box me-2"></i>My Products</a>
+        <a class="nav-link" href="{% url 'seller:upload_product' %}"><i class="bi bi-plus-circle me-2"></i>Add Product</a>
+        <a class="nav-link active" href="{% url 'seller:orders' %}"><i class="bi bi-bag me-2"></i>Orders</a>
+        <a class="nav-link" href="{% url 'seller:earnings' %}"><i class="bi bi-currency-rupee me-2"></i>Earnings</a>
+        <a class="nav-link" href="{% url 'seller:profile' %}"><i class="bi bi-shop me-2"></i>Shop Profile</a>
+      </nav>
+    </div>
+    <div class="col-md-10 p-4">
+      <h3 class="fw-700 mb-4">Orders for My Products</h3>
+
+      <!-- Status filter -->
+     <div class="d-flex gap-2 mb-3 flex-wrap">
+        <a href="{% url 'seller:orders' %}" class="btn btn-sm {% if not status_filter %}btn-primary{% else %}btn-outline-secondary{% endif %}">All</a>
+        <a href="?status=pending" class="btn btn-sm {% if status_filter == 'pending' %}btn-warning{% else %}btn-outline-warning{% endif %}">Pending</a>
+        <a href="?status=confirmed" class="btn btn-sm {% if status_filter == 'confirmed' %}btn-info{% else %}btn-outline-info{% endif %}">Confirmed</a>
+        <a href="?status=shipped" class="btn btn-sm {% if status_filter == 'shipped' %}btn-primary{% else %}btn-outline-primary{% endif %}">Shipped</a>
+        <a href="?status=delivered" class="btn btn-sm {% if status_filter == 'delivered' %}btn-success{% else %}btn-outline-success{% endif %}">Delivered</a>
+        <a href="?status=cancelled" class="btn btn-sm {% if status_filter == 'cancelled' %}btn-danger{% else %}btn-outline-danger{% endif %}">Cancelled</a>
+      </div>
+
+      <div class="card">
+        {% if order_items %}
+          <div class="table-responsive">
+            <table class="table table-hover mb-0">
+              <thead>
+                <tr>
+                  <th>Order #</th>
+                  <th>Customer</th>
+                  <th>Product</th>
+                  <th>Qty</th>
+                  <th>Amount</th>
+                  <th>Payment</th>
+                  <th>Status</th>
+                  <th>Date</th>
+                  <th>Action</th>
+                </tr>
+              </thead>
+              <tbody>
+                {% for item in order_items %}
+                <tr>
+                  <td > <a href="{% url 'seller:order_detail' item.order.id %}" class="fw-600 text-primary text-decoration-none">
+        {{ item.order.order_number }} </a><td>
+                    <div>{{ item.order.user.get_full_name|default:item.order.user.username }}</div>
+                    <small class="text-muted">{{ item.order.shipping_city }}</small>
+                  </td>
+                  <td>
+                    <div>{{ item.product_name|truncatechars:25 }}</div>
+                    <small class="text-muted">{{ item.product_sku }}</small>
+                  </td>
+                  <td>{{ item.quantity }}</td>
+                  <td class="fw-600 text-primary">₹{{ item.subtotal }}</td>
+                  <td>
+                    {% if item.order.payment_status %}
+                      <span class="badge bg-success">Paid</span>
+                    {% else %}
+                      <span class="badge bg-warning text-dark">COD</span>
+                    {% endif %}
+                  </td>
+                  <td>
+                    <span class="badge
+                      {% if item.order.status == 'delivered' %}bg-success
+                      {% elif item.order.status == 'cancelled' %}bg-danger
+                      {% elif item.order.status == 'shipped' %}bg-info
+                      {% elif item.order.status == 'confirmed' %}bg-primary
+                      {% else %}bg-warning text-dark{% endif %}">
+                      {{ item.order.get_status_display }}
+                    </span>
+                  </td>
+                  <td>{{ item.order.created_at|date:"d M Y" }}</td>
+                  <td>
+                    {% if item.order.status == 'pending' %}
+                      <a href="{% url 'seller:order_detail' item.order.id %}" class="btn btn-sm btn-primary">
+                        <i class="bi bi-eye"></i> Review
+                      </a>
+                    {% elif item.order.status == 'confirmed' %}
+                      <span class="badge bg-info">Confirmed</span>
+                    {% elif item.order.status == 'shipped' %}
+                      <span class="badge bg-primary">Shipped</span>
+                    {% elif item.order.status == 'delivered' %}
+                      <span class="badge bg-success">Delivered</span>
+                    {% else %}
+                      <span class="badge bg-secondary">{{ item.order.get_status_display }}</span>
+                    {% endif %}
+                    <!-- Optional: status update dropdown for quick actions -->
+
+                   {% if item.order.status != 'delivered' and item.order.status != 'cancelled' %}
+                      <form method="post" action="{% url 'seller:update_order_status' item.order.id %}" class="d-inline mt-1">
+                        {% csrf_token %}
+
+                        <select name="status" class="form-select form-select-sm" onchange="this.form.submit()" style="width:130px;">
+                          <option value="">Update</option>
+                          {% if item.order.status == 'pending' %}
+                            <option value="confirmed">Confirm</option>
+                          {% endif %}
+                          {% if item.order.status == 'confirmed' %}
+                            <option value="shipped">Ship</option>
+                          {% endif %}
+                          {% if item.order.status == 'shipped' %}
+                            <option value="delivered">Deliver</option>
+                          {% endif %}
+                        </select>
+                      </form>
+                    {% else %}
+                      <span class="text-muted">—</span>
+                    {% endif %}
+                  </td>
+                </tr>
+                {% endfor %}
+              </tbody>
+            </table>
+          </div>
+        {% else %}
+          <div class="card-body text-center py-5 text-muted">
+            <i class="bi bi-bag-x" style="font-size:3rem;"></i>
+            <p class="mt-2">No orders found.</p>
+          </div>
+        {% endif %}
+      </div>
+    </div>
+  </div>
+</div>
+{% endblock %}

@@ -1,0 +1,149 @@
+{% extends 'base.html' %}
+{% block title %}Order {{ order.order_number }} - Delivery{% endblock %}
+
+{% block content %}
+<div class="container py-4">
+    <div class="d-flex justify-content-between align-items-center mb-4">
+        <h2>Order #{{ order.order_number }}</h2>
+        <a href="{% url 'delivery:dashboard' %}" class="btn btn-outline-secondary">Back to Dashboard</a>
+
+    </div>
+
+    <div class="row">
+        <div class="col-md-6">
+            <div class="card mb-3">
+                <div class="card-header bg-light">
+                    <h5 class="mb-0">Customer Details</h5>
+                </div>
+                <div class="card-body">
+                    <p><strong>Name:</strong> {{ order.user.get_full_name|default:order.user.username }}</p>
+                    <p><strong>Email:</strong> {{ order.user.email }}</p>
+                    <p><strong>Phone:</strong> {{ order.user.phone|default:"Not provided" }}</p>
+                </div>
+            </div>
+        </div>
+        <div class="col-md-6">
+            <div class="card mb-3">
+                <div class="card-header bg-light">
+                    <h5 class="mb-0">Order Status</h5>
+                </div>
+                <div class="card-body">
+                    <p><strong>Current Status:</strong> 
+                        <span class="badge 
+                            {% if order.status == 'shipped' %}bg-warning
+                            {% elif order.status == 'out_for_delivery' %}bg-info
+                            {% elif order.status == 'delivered' %}bg-success
+                            {% endif %}">
+                            {{ order.get_status_display }}
+                        </span>
+                    </p>
+                    <p><strong>Payment:</strong> {{ order.get_payment_method_display }} 
+                       {% if order.status == 'delivered' and not order.payment_status and order.payment_method == 'cod' %}
+    <form method="post" action="{% url 'delivery:mark_paid' order.id %}" class="mt-2">
+        {% csrf_token %}
+        <button type="submit" class="btn btn-success">
+            <i class="bi bi-currency-rupee"></i> Paid (COD)
+        </button>
+    </form>
+{% endif %}
+                    </p>
+                    <p><strong>Total:</strong> ₹{{ order.total_amount }}</p>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Pickup Address (if status is shipped) -->
+    {% if order.status == 'shipped' %}
+    <div class="card mb-4 border-warning">
+        <div class="card-header bg-warning text-dark">
+            <h5 class="mb-0"><i class="bi bi-box-seam"></i> Pickup Address (Seller's Location)</h5>
+        </div>
+        <div class="card-body">
+            {% for seller in sellers %}
+                <div class="mb-2">
+                    <strong>{{ seller.username }}</strong><br>
+                    {% if seller.address %}
+                        {{ seller.address }}, {{ seller.city }}, {{ seller.pincode }}
+                    {% else %}
+                        <span class="text-muted">Address not provided. Contact seller.</span>
+                    {% endif %}
+                </div>
+            {% empty %}
+                <p class="text-muted">No seller information available.</p>
+            {% endfor %}
+            <form method="post" action="{% url 'delivery:pickup' order.id %}">
+                {% csrf_token %}
+                <button type="submit" class="btn btn-primary">Pickup Order</button>
+            </form>
+        </div>
+    </div>
+    {% endif %}
+
+    <!-- Delivery Address (if status is out_for_delivery) -->
+    {% if order.status == 'out_for_delivery' %}
+    <div class="card mb-4 border-success">
+        <div class="card-header bg-success text-white">
+            <h5 class="mb-0"><i class="bi bi-geo-alt"></i> Delivery Address (Customer)</h5>
+        </div>
+        <div class="card-body">
+            <p><strong>{{ order.shipping_name|default:order.user.get_full_name }}</strong><br>
+            {{ order.shipping_address }}<br>
+            {{ order.shipping_city }}, {{ order.shipping_state|default:"" }} - {{ order.shipping_pincode }}<br>
+            <i class="bi bi-telephone"></i> {{ order.shipping_phone|default:order.user.phone }}
+            </p>
+            <form method="post" action="{% url 'delivery:deliver' order.id %}">
+                {% csrf_token %}
+                <button type="submit" class="btn btn-success">Deliver Order</button>
+            </form>
+        </div>
+    </div>
+    {% endif %}
+    <!-- Payment Action (COD) -->
+<!----{% if order.payment_method == 'cod' and not order.payment_status %}
+<div class="mt-4">
+    <div class="card border-warning">
+        <div class="card-body d-flex justify-content-between align-items-center">
+            <span><i class="bi bi-currency-rupee"></i> This is a COD order. Customer has not paid yet.</span>
+            <a href="{% url 'delivery:mark_paid' order.id %}" class="btn btn-success">
+                <i class="bi bi-check2-circle"></i> Mark as Paid
+            </a>
+        </div>
+    </div>
+</div>
+{% endif %}-------->
+
+
+
+    <!-- Order Items -->
+    <div class="card">
+        <div class="card-header bg-light">
+            <h5 class="mb-0">Order Items</h5>
+        </div>
+        <div class="card-body p-0">
+            <table class="table table-hover mb-0">
+                <thead>
+                    <tr>
+                        <th>Product</th>
+                        <th>Seller</th>
+                        <th>Qty</th>
+                        <th>Price</th>
+                        <th>Subtotal</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    {% for item in order_items %}
+                    <tr>
+                        <td>{{ item.product.name }}</td>
+                        <td>{{ item.seller.username|default:"N/A" }}</td>
+                        <td>{{ item.quantity }}</td>
+                        <td>₹{{ item.price }}</td>
+                        <td>₹{% widthratio item.price 1 item.quantity %}</td>
+                    </tr>
+                    {% endfor %}
+                </tbody>
+            </table>
+        </div>
+    </div>
+</div>
+{% endblock %}

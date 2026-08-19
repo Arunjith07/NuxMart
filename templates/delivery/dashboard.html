@@ -1,0 +1,85 @@
+{% extends 'base.html' %}
+{% block title %}Delivery Dashboard{% endblock %}
+
+{% block content %}
+<div class="container py-4">
+    <h2><i class="bi bi-truck"></i> Delivery Dashboard</h2>
+    <div class="row mt-4">
+        <div class="col-md-4">
+            <div class="card bg-warning text-dark">
+                <div class="card-body">
+                    <h5>Pending Pickup</h5>
+                    <h2>{{ pending_pickup.count }}</h2>
+                </div>
+            </div>
+        </div>
+        <div class="col-md-4">
+            <div class="card bg-info text-white">
+                <div class="card-body">
+                    <h5>Out for Delivery</h5>
+                    <h2>{{ out_for_delivery.count }}</h2>
+                </div>
+            </div>
+        </div>
+        <div class="col-md-4">
+            <div class="card bg-success text-white">
+                <div class="card-body">
+                    <h5>Delivered</h5>
+                    <h2>{{ delivered.count }}</h2>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <div class="card mt-4">
+        <div class="card-header">
+            <h5 class="mb-0">Assigned Orders</h5>
+        </div>
+        <div class="card-body p-0">
+            <table class="table table-hover mb-0">
+                <thead>
+                    <tr>
+                        <th>Order #</th>
+                        <th>Customer</th>
+                        <th>Status</th>
+                        <th>Action</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    {% for order in all_orders %}
+                    <tr>
+                        <td>
+    <a href="{% url 'delivery:order_detail' order.id %}">
+        {{ order.order_number }}
+    </a>
+</td>
+                        <td>{{ order.user.username }}</td>
+                        <td>
+                            <span class="badge
+                                {% if order.status == 'shipped' %}bg-warning
+                                {% elif order.status == 'out_for_delivery' %}bg-info
+                                {% elif order.status == 'delivered' %}bg-success
+                                {% endif %}">
+                                {{ order.get_status_display }}
+                            </span>
+                        </td>
+                        <td>
+                            {% if order.status == 'shipped' %}
+                                <a href="{% url 'delivery:pickup' order.id %}" class="btn btn-sm btn-primary">Pickup</a>
+                            {% elif order.status == 'out_for_delivery' %}
+                                <a href="{% url 'delivery:deliver' order.id %}" class="btn btn-sm btn-success">Deliver</a>
+                            {% else %}
+                                <span class="text-muted">—</span>
+                            {% endif %}
+
+                        </td>
+                    </tr>
+                    {% empty %}
+                    <tr><td colspan="4" class="text-center text-muted">No orders assigned.</td></tr>
+                    {% endfor %}
+                </tbody>
+            </table>
+        </div>
+    </div>
+</div>
+{% endblock %}

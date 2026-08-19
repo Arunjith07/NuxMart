@@ -1,0 +1,137 @@
+{% extends 'base.html' %}
+{% block title %}My Products - ShopHub Seller{% endblock %}
+
+{% block content %}
+<div class="container-fluid">
+  <div class="row">
+    <div class="col-md-2 p-0 seller-sidebar">
+      <div class="p-3"><h6 class="fw-700 text-primary">Seller Portal</h6></div>
+      <nav class="nav flex-column">
+        <a class="nav-link" href="{% url 'seller:dashboard' %}"><i class="bi bi-speedometer2 me-2"></i>Dashboard</a>
+        <a class="nav-link active" href="{% url 'seller:products' %}"><i class="bi bi-box me-2"></i>My Products</a>
+        <a class="nav-link" href="{% url 'seller:upload_product' %}"><i class="bi bi-plus-circle me-2"></i>Add Product</a>
+        <a class="nav-link" href="{% url 'seller:orders' %}"><i class="bi bi-bag me-2"></i>Orders</a>
+        <a class="nav-link" href="{% url 'seller:earnings' %}"><i class="bi bi-currency-rupee me-2"></i>Earnings</a>
+        <a class="nav-link" href="{% url 'seller:profile' %}"><i class="bi bi-shop me-2"></i>Shop Profile</a>
+      </nav>
+    </div>
+
+    <div class="col-md-10 p-4">
+      <div class="d-flex justify-content-between align-items-center mb-4">
+        <h3 class="fw-700 mb-0">My Products</h3>
+        <a href="{% url 'seller:upload_product' %}" class="btn btn-primary">
+          <i class="bi bi-plus me-1"></i>Add Product
+        </a>
+      </div>
+
+      <!-- Filter tabs -->
+      <div class="d-flex gap-2 mb-3 flex-wrap">
+        <a href="{% url 'seller:products' %}"
+           class="btn btn-sm {% if not status %}btn-primary{% else %}btn-outline-secondary{% endif %}">
+          All
+        </a>
+        <a href="?status=approved"
+           class="btn btn-sm {% if status == 'approved' %}btn-success{% else %}btn-outline-success{% endif %}">
+          <i class="bi bi-check-circle me-1"></i>Live
+        </a>
+        <a href="?status=pending"
+           class="btn btn-sm {% if status == 'pending' %}btn-warning{% else %}btn-outline-warning{% endif %}">
+          <i class="bi bi-clock me-1"></i>Pending Approval
+        </a>
+        <a href="?status=out_of_stock"
+           class="btn btn-sm {% if status == 'out_of_stock' %}btn-danger{% else %}btn-outline-danger{% endif %}">
+          <i class="bi bi-exclamation-circle me-1"></i>Out of Stock
+        </a>
+      </div>
+
+      {% if products %}
+        <div class="card">
+          <div class="table-responsive">
+            <table class="table table-hover mb-0">
+              <thead>
+                <tr>
+                  <th style="width:60px;">Image</th>
+                  <th>Product</th>
+                  <th>Category</th>
+                  <th>Price</th>
+                  <th>Stock</th>
+                  <th>Status</th>
+                  <th>Actions</th>
+                </tr>
+              </thead>
+              <tbody>
+                {% for product in products %}
+                <tr>
+                  <td>
+                    {% if product.image %}
+                      <img src="{{ product.image.url }}"
+                           style="width:50px;height:50px;object-fit:cover;border-radius:6px;">
+                    {% else %}
+                      <div style="width:50px;height:50px;background:#f1f5f9;border-radius:6px;
+                                   display:flex;align-items:center;justify-content:center;">
+                        <i class="bi bi-image text-muted"></i>
+                      </div>
+                    {% endif %}
+                  </td>
+                  <td>
+                    <div class="fw-600">{{ product.name|truncatechars:35 }}</div>
+                    <small class="text-muted">SKU: {{ product.sku }}</small>
+                  </td>
+                  <td>{{ product.category.name|default:"-" }}</td>
+                  <td>
+                    <div class="fw-600 text-primary">₹{{ product.price }}</div>
+                    {% if product.mrp > product.price %}
+                      <small class="text-muted"><s>₹{{ product.mrp }}</s></small>
+                    {% endif %}
+                  </td>
+                  <td>
+                    <span class="{% if product.stock == 0 %}text-danger fw-600{% elif product.stock < 5 %}text-warning fw-600{% else %}text-success{% endif %}">
+                      {{ product.stock }}
+                    </span>
+                  </td>
+                  <td>
+                    {% if product.is_approved %}
+                      <span class="badge bg-success">Live</span>
+                    {% else %}
+                      <span class="badge bg-warning text-dark">Pending</span>
+                    {% endif %}
+                    {% if not product.is_active %}
+                      <span class="badge bg-secondary">Inactive</span>
+                    {% endif %}
+                  </td>
+                  <td>
+                    <div class="d-flex gap-1">
+                      <a href="{% url 'store:product_detail' product.slug %}"
+                         class="btn btn-sm btn-outline-info" title="View" target="_blank">
+                        <i class="bi bi-eye"></i>
+                      </a>
+                      <a href="{% url 'seller:edit_product' product.pk %}"
+                         class="btn btn-sm btn-outline-primary" title="Edit">
+                        <i class="bi bi-pencil"></i>
+                      </a>
+                      <a href="{% url 'seller:delete_product' product.pk %}"
+                         class="btn btn-sm btn-outline-danger" title="Delete">
+                        <i class="bi bi-trash"></i>
+                      </a>
+                    </div>
+                  </td>
+                </tr>
+                {% endfor %}
+              </tbody>
+            </table>
+          </div>
+        </div>
+      {% else %}
+        <div class="text-center py-5">
+          <div style="font-size:4rem;">📦</div>
+          <h5 class="fw-600 mt-3">No products yet</h5>
+          <p class="text-muted">Start uploading products to grow your business!</p>
+          <a href="{% url 'seller:upload_product' %}" class="btn btn-primary">
+            <i class="bi bi-plus me-1"></i>Add Your First Product
+          </a>
+        </div>
+      {% endif %}
+    </div>
+  </div>
+</div>
+{% endblock %}

@@ -1,0 +1,22 @@
+{% extends 'base.html' %}
+{% block title %}Delete Product - ShopHub{% endblock %}
+{% block content %}
+<div class="container py-5">
+  <div class="row justify-content-center">
+    <div class="col-md-5 text-center">
+      <div class="card p-5 shadow-sm" style="border-radius:16px;">
+        <div style="font-size:4rem;">🗑️</div>
+        <h4 class="fw-700 mt-3">Delete Product?</h4>
+        <p class="text-muted">Are you sure you want to delete <strong>{{ product.name }}</strong>? This action cannot be undone.</p>
+        <div class="d-flex gap-2 justify-content-center mt-3">
+          <form method="post">
+            {% csrf_token %}
+            <button type="submit" class="btn btn-danger"><i class="bi bi-trash me-1"></i>Yes, Delete</button>
+          </form>
+          <a href="{% url 'seller:products' %}" class="btn btn-outline-secondary">Cancel</a>
+        </div>
+      </div>
+    </div>
+  </div>
+</div>
+{% endblock %}

@@ -1,0 +1,698 @@
+{% load static %}
+
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>{% block title %}ShopHub{% endblock %}</title>
+  <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/css/bootstrap.min.css" rel="stylesheet">
+  <link href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.11.0/font/bootstrap-icons.css" rel="stylesheet">
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="{% static 'css/custom.css' %}">
+
+  <style>
+    :root {
+      --primary:#2563eb; --primary-dark:#1d4ed8;
+      --accent:#f97316;  --success:#16a34a;
+      --danger:#dc2626;  --text-dark:#1e293b;
+      --text-muted:#64748b; --border:#e2e8f0;
+      --shadow:0 1px 3px rgba(0,0,0,.1); --shadow-lg:0 10px 15px -3px rgba(0,0,0,.1);
+    }
+    *{font-family:'Inter',sans-serif;}
+    body{background:#f8fafc;color:var(--text-dark);}
+
+    /* ── Top Navbar ── */
+    .navbar{background:#fff!important;border-bottom:1px solid var(--border);box-shadow:var(--shadow);padding:10px 0;}
+    .navbar-brand{font-weight:700;font-size:1.5rem;color:var(--primary)!important;}
+    .navbar-brand span{color:var(--accent);}
+    .nav-link{font-weight:500;color:var(--text-dark)!important;padding:6px 10px!important;}
+    .nav-link:hover{color:var(--primary)!important;}
+    .search-form .form-control{border-radius:8px 0 0 8px;border-right:none;height:40px;}
+    .search-form .btn{border-radius:0 8px 8px 0;background:var(--primary);border-color:var(--primary);color:#fff;height:40px;}
+    .cart-badge{position:absolute;top:-6px;right:-6px;background:var(--accent);color:#fff;border-radius:50%;width:18px;height:18px;font-size:10px;display:flex;align-items:center;justify-content:center;font-weight:700;}
+
+    /* ── Category Bar ── */
+    .cat-bar{background:#1e293b;padding:0;}
+    .cat-bar-inner{display:flex;align-items:stretch;overflow-x:auto;scrollbar-width:none;}
+    .cat-bar-inner::-webkit-scrollbar{display:none;}
+
+    /* Each top-level category button */
+    .cat-item{position:relative;flex-shrink:0;}
+    .cat-btn{display:flex;align-items:center;gap:6px;padding:10px 14px;
+             color:rgba(255,255,255,.88)!important;font-size:.82rem;font-weight:500;
+             background:none;border:none;cursor:pointer;white-space:nowrap;
+             border-bottom:2px solid transparent;transition:all .18s;}
+    .cat-btn:hover,.cat-item:hover .cat-btn{color:#fff!important;background:rgba(255,255,255,.08);border-bottom-color:var(--accent);}
+    .cat-btn .cat-icon{font-size:1rem;}
+    .cat-btn .chevron{font-size:.65rem;opacity:.7;margin-left:2px;transition:transform .2s;}
+    .cat-item:hover .chevron{transform:rotate(180deg);}
+
+    /* Dropdown panel */
+    .cat-dropdown{display:none;position:relative;left:0;min-width:220px;
+                  background:#fff;border:1px solid var(--border);border-radius:0 0 12px 12px;
+                  box-shadow:var(--shadow-lg);z-index:1050;padding:6px 0;}
+    .cat-item:hover .cat-dropdown{display:block;}
+
+    /* Dropdown links */
+    .cat-sub-link{display:flex;align-items:center;gap:10px;padding:9px 18px;
+                  color:var(--text-dark);font-size:.875rem;font-weight:400;
+                  text-decoration:none;transition:background .15s;}
+    .cat-sub-link:hover{background:#eff6ff;color:var(--primary);}
+    .cat-sub-link .sub-icon{font-size:1.1rem;width:22px;text-align:center;}
+    .cat-sub-link .sub-name{flex:1;}
+
+    /* "View all" footer inside dropdown */
+    .cat-dropdown-footer{border-top:1px solid var(--border);padding:7px 18px;}
+    .cat-view-all{font-size:.8rem;color:var(--primary);font-weight:600;text-decoration:none;}
+    .cat-view-all:hover{text-decoration:underline;}
+
+    /* ── General cards / product cards ── */
+    .card{border:1px solid var(--border);border-radius:12px;box-shadow:var(--shadow);transition:all .2s;}
+    .card:hover{box-shadow:var(--shadow-lg);transform:translateY(-2px);}
+    .product-card .card-img-top{height:200px;object-fit:cover;border-radius:12px 12px 0 0;}
+    .product-card .product-name{font-weight:600;font-size:.9rem;overflow:hidden;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;}
+    .product-card .price{font-size:1.1rem;font-weight:700;color:var(--primary);}
+    .product-card .mrp{font-size:.8rem;color:var(--text-muted);text-decoration:line-through;}
+    .product-card .discount{background:#fef2f2;color:var(--danger);border-radius:4px;padding:2px 6px;font-size:.75rem;font-weight:600;}
+    .btn-primary{background:var(--primary);border-color:var(--primary);}
+    .btn-primary:hover{background:var(--primary-dark);border-color:var(--primary-dark);}
+    .alert{border-radius:10px;border:none;}
+    .table>:not(caption)>*>*{padding:12px 14px;vertical-align:middle;}
+
+    /* Seller sidebar */
+    .seller-sidebar{background:#fff;border-right:1px solid var(--border);min-height:calc(100vh - 70px);padding:20px 0;}
+    .seller-sidebar .nav-link{color:var(--text-dark);padding:10px 20px;border-radius:8px;margin:2px 10px;}
+    .seller-sidebar .nav-link:hover,.seller-sidebar .nav-link.active{background:#eff6ff;color:var(--primary);}
+
+    /* Stat cards */
+    .stat-card{position:relative;overflow:hidden;border-radius:12px;padding:20px;}
+    .stat-card .stat-value{font-size:1.8rem;font-weight:700;}
+    .stat-card .stat-label{font-size:.82rem;opacity:.85;margin-top:4px;}
+
+    /* Footer */
+    .footer{background:#1e293b;color:#94a3b8;margin-top:60px;}
+    .footer h5{color:#fff;font-weight:600;}
+    .footer a{color:#94a3b8;text-decoration:none;}
+    .footer a:hover{color:#fff;}
+    .footer-bottom{border-top:1px solid #334155;padding:16px 0;font-size:.85rem;}
+
+    /* Category page header pill chips */
+    .subcat-chip{display:inline-flex;align-items:center;gap:5px;padding:6px 14px;
+                 border:1px solid var(--border);border-radius:20px;font-size:.82rem;
+                 font-weight:500;color:var(--text-dark);background:#fff;
+                 text-decoration:none;transition:all .15s;white-space:nowrap;}
+    .subcat-chip:hover,.subcat-chip.active{background:var(--primary);color:#fff;border-color:var(--primary);}
+
+    @media(max-width:768px){
+      .seller-sidebar{display:none;}
+      .stat-card .stat-value{font-size:1.4rem;}
+      .cat-btn{padding:8px 10px;font-size:.78rem;}
+    }
+    /* Category Bar with Arrow Controls */
+.cat-bar {
+   background: #1e293b;
+  padding: 0;
+  position: sticky;
+  top: 62px;
+  z-index: 1035;
+  overflow: visible !important;
+}
+
+/* Arrow buttons container */
+.cat-arrow-controls {
+  position: absolute;
+  top: 0;
+  left: 0;
+  right: 0;
+  bottom: 0;
+  pointer-events: none;
+  z-index: 1040;
+}
+
+.cat-arrow {
+  position: absolute;
+  top: 50%;
+  transform: translateY(-50%);
+  width: 32px;
+  height: 32px;
+  background: #1e293b;
+  border: 1px solid rgba(255,255,255,0.2);
+  border-radius: 50%;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  cursor: pointer;
+  pointer-events: auto;
+  transition: all 0.2s ease;
+  z-index: 1041;
+  color: white;
+  font-size: 1rem;
+}
+
+.cat-arrow:hover {
+  background: var(--accent);
+  border-color: var(--accent);
+}
+
+.cat-arrow-left {
+  left: 5px;
+}
+
+.cat-arrow-right {
+  right: 5px;
+}
+
+
+
+
+
+/* Add padding to container for arrow space */
+.cat-bar .container {
+  position: relative;
+  padding-left: 45px;
+  padding-right: 45px;
+}
+.cat-bar {
+      background: #1e293b;
+      padding: 0;
+      position: sticky;
+      top: 62px;
+      z-index: 1035;
+      overflow: visible !important;
+    }
+
+   /* Wrapper: allows overflow visibility */
+.cat-bar-wrapper {
+  position: relative;
+  overflow: visible;
+}
+
+/* Scroll container: handles horizontal scrolling */
+.cat-bar-inner {
+  display: flex;
+  align-items: stretch;
+overflow-x:auto;
+overflow-y: visible;
+  scroll-behavior: smooth;
+  -webkit-overflow-scrolling: touch;
+  scrollbar-width: none;
+}
+
+.cat-bar-inner::-webkit-scrollbar {
+  display: none;
+}
+
+/* Arrows positioning */
+
+
+
+
+
+    /* Parent category button */
+    .cat-item {
+      position: relative;
+      flex-shrink: 0;
+    }
+
+    .cat-btn {
+      display: inline-flex;
+      align-items: center;
+      gap: 5px;
+      padding: 10px 12px;
+      color: rgba(255, 255, 255, 0.88) !important;
+      font-size: 0.8rem;
+      font-weight: 500;
+      background: none;
+      border: none;
+      cursor: pointer;
+      white-space: nowrap;
+      border-bottom: 2px solid transparent;
+      text-decoration: none;
+      transition: all 0.18s;
+    }
+
+    .cat-btn:hover, .cat-item:hover .cat-btn {
+      color: #fff !important;
+      background: rgba(255, 255, 255, 0.09);
+      border-bottom-color: var(--accent);
+    }
+
+    .cat-icon {
+      font-size: 0.95rem;
+    }
+
+    .cat-chevron {
+      font-size: 0.58rem;
+      opacity: 0.6;
+      margin-left: 2px;
+      transition: transform 0.2s;
+      display: inline-block;
+    }
+
+    .cat-item:hover .cat-chevron {
+      transform: rotate(180deg);
+    }
+
+    /* Dropdown Menu */
+    .cat-dropdown {
+      display: none;
+      position: fixed;
+      top: 100%;
+      left: 0;
+      min-width: 215px;
+      background: #fff;
+      border: 1px solid #e2e8f0;
+      border-top: 2px solid #f97316;
+      border-radius: 0 0 12px 12px;
+      box-shadow: 0 14px 30px rgba(0, 0, 0, 0.18);
+      z-index: 9999;
+      padding: 6px 0;
+
+    }
+
+    .cat-item:hover .cat-dropdown {
+      display: block;
+    }
+
+
+
+/* Mobile responsive */
+@media (max-width: 768px) {
+  .cat-arrow {
+    width: 28px;
+    height: 28px;
+    font-size: 0.85rem;
+  }
+  .cat-bar .container {
+    padding-left: 35px;
+    padding-right: 35px;
+  }
+}
+  </style>
+  {% block extra_css %}{% endblock %}
+</head>
+<body>
+
+<!-- ════════════════════════════════════
+     TOP NAVBAR
+════════════════════════════════════ -->
+<nav class="navbar navbar-expand-lg sticky-top" style="z-index:1040;">
+  <div class="container">
+    <a class="navbar-brand" href="{% url 'store:home' %}">Andronux<span>Shop</span></a>
+
+    <!-- Search (desktop) -->
+    <form class="d-none d-md-flex search-form mx-3 flex-grow-1" style="max-width:440px;"
+          action="{% url 'store:product_list' %}" method="get">
+      <input class="form-control" type="search" name="q"
+             placeholder="Search groceries, snacks, beverages…"
+             value="{{ request.GET.q }}" autocomplete="off">
+      <button class="btn" type="submit"><i class="bi bi-search"></i></button>
+    </form>
+
+    <button class="navbar-toggler" type="button" data-bs-toggle="collapse" data-bs-target="#navMenu">
+      <span class="navbar-toggler-icon"></span>
+    </button>
+
+    <div class="collapse navbar-collapse" id="navMenu">
+      <ul class="navbar-nav ms-auto align-items-center gap-1">
+
+        {% if user.is_authenticated %}
+          <!-- Cart -->
+          <li class="nav-item">
+            <a class="nav-link position-relative" href="{% url 'store:cart' %}">
+              <i class="bi bi-bag fs-5"></i>
+              {% if cart_count > 0 %}<span class="cart-badge">{{ cart_count }}</span>{% endif %}
+            </a>
+          </li>
+          <!-- Wishlist -->
+          <li class="nav-item">
+            <a class="nav-link" href="{% url 'store:wishlist' %}"><i class="bi bi-heart fs-5"></i></a>
+          </li>
+          <!-- User dropdown -->
+          <li class="nav-item dropdown">
+            <a class="nav-link dropdown-toggle d-flex align-items-center gap-2"
+               href="#" data-bs-toggle="dropdown">
+              {% if user.profile_picture %}
+                <img src="{{ user.profile_picture.url }}" width="30" height="30"
+                     style="border-radius:50%;object-fit:cover;">
+              {% else %}
+                <div style="width:30px;height:30px;background:var(--primary);border-radius:50%;
+                             display:flex;align-items:center;justify-content:center;
+                             color:#fff;font-size:12px;font-weight:700;">
+                  {{ user.username|first|upper }}
+                </div>
+              {% endif %}
+              <span class="d-none d-lg-inline">{{ user.first_name|default:user.username }}</span>
+            </a>
+            <ul class="dropdown-menu dropdown-menu-end shadow" style="border-radius:12px;min-width:200px;">
+              <li><a class="dropdown-item" href="{% url 'accounts:profile' %}"><i class="bi bi-person me-2"></i>My Profile</a></li>
+              <li><a class="dropdown-item" href="{% url 'orders:order_list' %}"><i class="bi bi-bag-check me-2"></i>My Orders</a></li>
+              <li><a class="dropdown-item" href="{% url 'store:wishlist' %}"><i class="bi bi-heart me-2"></i>Wishlist</a></li>
+              {% if user.is_seller %}
+                <li><hr class="dropdown-divider"></li>
+                <li><a class="dropdown-item text-primary" href="{% url 'seller:dashboard' %}"><i class="bi bi-shop me-2"></i>Seller Dashboard</a></li>
+              {% endif %}
+              {% if user.is_staff %}
+                <li><hr class="dropdown-divider"></li>
+                <li><a class="dropdown-item text-danger" href="/admin/"><i class="bi bi-shield-lock me-2"></i>Admin Panel</a></li>
+              {% endif %}
+              <li><hr class="dropdown-divider"></li>
+              <li><a class="dropdown-item text-danger" href="{% url 'accounts:logout' %}"><i class="bi bi-box-arrow-right me-2"></i>Logout</a></li>
+            </ul>
+          </li>
+        {% else %}
+          <li class="nav-item"><a class="nav-link" href="{% url 'accounts:login' %}">Login</a></li>
+          <li class="nav-item"><a class="btn btn-primary btn-sm ms-1" href="{% url 'accounts:register' %}">Sign Up</a></li>
+          <li class="nav-item"><a class="btn btn-outline-primary btn-sm ms-1" href="{% url 'accounts:seller_register' %}"><i class="bi bi-shop me-1"></i>Sell</a></li>
+        {% endif %}
+      </ul>
+    </div>
+  </div>
+</nav>
+
+<!-- ════════════════════════════════════
+     CATEGORY BAR WITH DROPDOWNS & WORKING ARROWS
+════════════════════════════════════ -->
+<div class="cat-bar d-none d-lg-block">
+  <div class="container" style="position: relative;">
+    <!-- Arrow Buttons -->
+    <div class="cat-arrow cat-arrow-left" id="catArrowLeft">
+      <i class="bi bi-chevron-left"></i>
+    </div>
+    <div class="cat-arrow cat-arrow-right" id="catArrowRight">
+      <i class="bi bi-chevron-right"></i>
+    </div>
+
+    <!-- Scrollable Container -->
+    <div class="cat-bar-inner" id="catScrollContainer">
+
+      <!-- All Products -->
+      <div class="cat-item">
+        <a class="cat-btn" href="{% url 'store:product_list' %}">
+          <span class="cat-icon">🛒</span> All Products
+        </a>
+      </div>
+
+      <!-- 1. Fresh Produce -->
+      <div class="cat-item">
+        <button class="cat-btn">
+          <span class="cat-icon">🥦</span> Fresh Produce
+          <i class="bi bi-chevron-down chevron"></i>
+        </button>
+        <div class="cat-dropdown">
+          <a class="cat-sub-link" href="{% url 'store:product_list' %}?sub=fruits"><span class="sub-icon">🍎</span><span class="sub-name">Fruits</span></a>
+          <a class="cat-sub-link" href="{% url 'store:product_list' %}?sub=vegetables"><span class="sub-icon">🥕</span><span class="sub-name">Vegetables</span></a>
+          <a class="cat-sub-link" href="{% url 'store:product_list' %}?sub=herbs"><span class="sub-icon">🌿</span><span class="sub-name">Herbs</span></a>
+          <a class="cat-sub-link" href="{% url 'store:product_list' %}?sub=organic"><span class="sub-icon">🌱</span><span class="sub-name">Organic</span></a>
+          <div class="cat-dropdown-footer"><a class="cat-view-all" href="{% url 'store:product_list' %}?category=fresh-produce">View all Fresh Produce →</a></div>
+        </div>
+      </div>
+
+      <!-- 2. Bakery & Bread -->
+      <div class="cat-item">
+        <button class="cat-btn">
+          <span class="cat-icon">🍞</span> Bakery &amp; Bread
+          <i class="bi bi-chevron-down chevron"></i>
+        </button>
+        <div class="cat-dropdown">
+          <a class="cat-sub-link" href="{% url 'store:product_list' %}?sub=bread"><span class="sub-icon">🍞</span><span class="sub-name">Bread</span></a>
+          <a class="cat-sub-link" href="{% url 'store:product_list' %}?sub=buns-rolls"><span class="sub-icon">🥐</span><span class="sub-name">Buns &amp; Rolls</span></a>
+          <a class="cat-sub-link" href="{% url 'store:product_list' %}?sub=cakes"><span class="sub-icon">🎂</span><span class="sub-name">Cakes</span></a>
+          <a class="cat-sub-link" href="{% url 'store:product_list' %}?sub=cookies"><span class="sub-icon">🍪</span><span class="sub-name">Cookies</span></a>
+          <div class="cat-dropdown-footer"><a class="cat-view-all" href="{% url 'store:product_list' %}?category=bakery-bread">View all Bakery →</a></div>
+        </div>
+      </div>
+
+      <!-- 3. Dairy & Eggs -->
+      <div class="cat-item">
+        <button class="cat-btn">
+          <span class="cat-icon">🥛</span> Dairy &amp; Eggs
+          <i class="bi bi-chevron-down chevron"></i>
+        </button>
+        <div class="cat-dropdown">
+          <a class="cat-sub-link" href="{% url 'store:product_list' %}?sub=milk"><span class="sub-icon">🥛</span><span class="sub-name">Milk</span></a>
+          <a class="cat-sub-link" href="{% url 'store:product_list' %}?sub=butter"><span class="sub-icon">🧈</span><span class="sub-name">Butter</span></a>
+          <a class="cat-sub-link" href="{% url 'store:product_list' %}?sub=cheese"><span class="sub-icon">🧀</span><span class="sub-name">Cheese</span></a>
+          <a class="cat-sub-link" href="{% url 'store:product_list' %}?sub=curd"><span class="sub-icon">🍶</span><span class="sub-name">Curd</span></a>
+          <a class="cat-sub-link" href="{% url 'store:product_list' %}?sub=eggs"><span class="sub-icon">🥚</span><span class="sub-name">Eggs</span></a>
+          <div class="cat-dropdown-footer"><a class="cat-view-all" href="{% url 'store:product_list' %}?category=dairy-eggs">View all Dairy →</a></div>
+        </div>
+      </div>
+
+      <!-- 4. Pantry Staples -->
+      <div class="cat-item">
+        <button class="cat-btn">
+          <span class="cat-icon">🌾</span> Pantry Staples
+          <i class="bi bi-chevron-down chevron"></i>
+        </button>
+        <div class="cat-dropdown">
+          <a class="cat-sub-link" href="{% url 'store:product_list' %}?sub=rice"><span class="sub-icon">🍚</span><span class="sub-name">Rice</span></a>
+          <a class="cat-sub-link" href="{% url 'store:product_list' %}?sub=flour"><span class="sub-icon">🌾</span><span class="sub-name">Flour</span></a>
+          <a class="cat-sub-link" href="{% url 'store:product_list' %}?sub=lentils"><span class="sub-icon">🫘</span><span class="sub-name">Lentils (Dal)</span></a>
+          <a class="cat-sub-link" href="{% url 'store:product_list' %}?sub=cooking-oils"><span class="sub-icon">🫙</span><span class="sub-name">Cooking Oils</span></a>
+          <a class="cat-sub-link" href="{% url 'store:product_list' %}?sub=sugar-salt"><span class="sub-icon">🧂</span><span class="sub-name">Sugar &amp; Salt</span></a>
+          <a class="cat-sub-link" href="{% url 'store:product_list' %}?sub=spices"><span class="sub-icon">🌶️</span><span class="sub-name">Spices</span></a>
+          <div class="cat-dropdown-footer"><a class="cat-view-all" href="{% url 'store:product_list' %}?category=pantry-staples">View all Pantry →</a></div>
+        </div>
+      </div>
+
+      <!-- 5. Snacks -->
+      <div class="cat-item">
+        <button class="cat-btn">
+          <span class="cat-icon">🍿</span> Snacks
+          <i class="bi bi-chevron-down chevron"></i>
+        </button>
+        <div class="cat-dropdown">
+          <a class="cat-sub-link" href="{% url 'store:product_list' %}?sub=chips"><span class="sub-icon">🥔</span><span class="sub-name">Chips</span></a>
+          <a class="cat-sub-link" href="{% url 'store:product_list' %}?sub=chocolates"><span class="sub-icon">🍫</span><span class="sub-name">Chocolates</span></a>
+          <a class="cat-sub-link" href="{% url 'store:product_list' %}?sub=candy"><span class="sub-icon">🍬</span><span class="sub-name">Candy</span></a>
+          <div class="cat-dropdown-footer"><a class="cat-view-all" href="{% url 'store:product_list' %}?category=snacks">View all Snacks →</a></div>
+        </div>
+      </div>
+
+      <!-- 6. Beverages -->
+      <div class="cat-item">
+        <button class="cat-btn">
+          <span class="cat-icon">☕</span> Beverages
+          <i class="bi bi-chevron-down chevron"></i>
+        </button>
+        <div class="cat-dropdown">
+          <a class="cat-sub-link" href="{% url 'store:product_list' %}?sub=tea-coffee"><span class="sub-icon">☕</span><span class="sub-name">Tea &amp; Coffee</span></a>
+          <a class="cat-sub-link" href="{% url 'store:product_list' %}?sub=soft-drinks"><span class="sub-icon">🥤</span><span class="sub-name">Soft Drinks</span></a>
+          <a class="cat-sub-link" href="{% url 'store:product_list' %}?sub=juices"><span class="sub-icon">🧃</span><span class="sub-name">Juices</span></a>
+          <a class="cat-sub-link" href="{% url 'store:product_list' %}?sub=water"><span class="sub-icon">💧</span><span class="sub-name">Water</span></a>
+          <div class="cat-dropdown-footer"><a class="cat-view-all" href="{% url 'store:product_list' %}?category=beverages">View all Beverages →</a></div>
+        </div>
+      </div>
+
+      <!-- 7. Cleaning Products -->
+      <div class="cat-item">
+        <button class="cat-btn">
+          <span class="cat-icon">🧹</span> Cleaning
+          <i class="bi bi-chevron-down chevron"></i>
+        </button>
+        <div class="cat-dropdown">
+          <a class="cat-sub-link" href="{% url 'store:product_list' %}?sub=detergents"><span class="sub-icon">🧺</span><span class="sub-name">Detergents</span></a>
+          <a class="cat-sub-link" href="{% url 'store:product_list' %}?sub=dishwashing"><span class="sub-icon">🍽️</span><span class="sub-name">Dishwashing Liquids</span></a>
+          <a class="cat-sub-link" href="{% url 'store:product_list' %}?sub=floor-cleaner"><span class="sub-icon">🧹</span><span class="sub-name">Floor Cleaner</span></a>
+          <a class="cat-sub-link" href="{% url 'store:product_list' %}?sub=garbage-bags"><span class="sub-icon">🗑️</span><span class="sub-name">Garbage Bags</span></a>
+          <div class="cat-dropdown-footer"><a class="cat-view-all" href="{% url 'store:product_list' %}?category=cleaning-products">View all Cleaning →</a></div>
+        </div>
+      </div>
+
+      <!-- 8. Personal Care -->
+      <div class="cat-item">
+        <button class="cat-btn">
+          <span class="cat-icon">🧴</span> Personal Care
+          <i class="bi bi-chevron-down chevron"></i>
+        </button>
+        <div class="cat-dropdown">
+          <a class="cat-sub-link" href="{% url 'store:product_list' %}?sub=soaps"><span class="sub-icon">🧼</span><span class="sub-name">Soaps &amp; Body Wash</span></a>
+          <a class="cat-sub-link" href="{% url 'store:product_list' %}?sub=shampoo"><span class="sub-icon">🧴</span><span class="sub-name">Shampoo &amp; Conditioner</span></a>
+          <a class="cat-sub-link" href="{% url 'store:product_list' %}?sub=toothpaste"><span class="sub-icon">🪥</span><span class="sub-name">Toothpaste &amp; Toothbrush</span></a>
+          <a class="cat-sub-link" href="{% url 'store:product_list' %}?sub=skincare"><span class="sub-icon">💆</span><span class="sub-name">Skincare</span></a>
+          <div class="cat-dropdown-footer"><a class="cat-view-all" href="{% url 'store:product_list' %}?category=personal-care">View all Personal Care →</a></div>
+        </div>
+      </div>
+
+      <!-- 9. Baby Products -->
+      <div class="cat-item">
+        <button class="cat-btn">
+          <span class="cat-icon">👶</span> Baby Products
+          <i class="bi bi-chevron-down chevron"></i>
+        </button>
+        <div class="cat-dropdown">
+          <a class="cat-sub-link" href="{% url 'store:product_list' %}?sub=baby-food"><span class="sub-icon">🍼</span><span class="sub-name">Baby Food</span></a>
+          <a class="cat-sub-link" href="{% url 'store:product_list' %}?sub=diapers"><span class="sub-icon">🧷</span><span class="sub-name">Diapers</span></a>
+          <a class="cat-sub-link" href="{% url 'store:product_list' %}?sub=baby-wipes"><span class="sub-icon">🌸</span><span class="sub-name">Baby Wipes</span></a>
+          <div class="cat-dropdown-footer"><a class="cat-view-all" href="{% url 'store:product_list' %}?category=baby-products">View all Baby →</a></div>
+        </div>
+      </div>
+
+      <!-- 10. Health & Wellness -->
+      <div class="cat-item">
+        <button class="cat-btn">
+          <span class="cat-icon">💊</span> Health &amp; Wellness
+          <i class="bi bi-chevron-down chevron"></i>
+        </button>
+        <div class="cat-dropdown">
+          <a class="cat-sub-link" href="{% url 'store:product_list' %}?sub=dry-fruits"><span class="sub-icon">🥜</span><span class="sub-name">Dry Fruits &amp; Nuts</span></a>
+          <a class="cat-sub-link" href="{% url 'store:product_list' %}?sub=protein-powders"><span class="sub-icon">💪</span><span class="sub-name">Protein Powders</span></a>
+          <div class="cat-dropdown-footer"><a class="cat-view-all" href="{% url 'store:product_list' %}?category=health-wellness">View all Health →</a></div>
+        </div>
+      </div>
+
+    </div><!-- /cat-bar-inner -->
+  </div>
+</div>
+
+<!-- Mobile search bar -->
+<div class="d-lg-none" style="background:#f1f5f9;padding:8px 12px;">
+  <form action="{% url 'store:product_list' %}" method="get" class="d-flex search-form">
+    <input class="form-control form-control-sm" type="search" name="q"
+           placeholder="Search products…" value="{{ request.GET.q }}">
+    <button class="btn btn-sm" type="submit"><i class="bi bi-search"></i></button>
+  </form>
+</div>
+
+<!-- ════════════════════════════════════
+     FLASH MESSAGES
+════════════════════════════════════ -->
+<div class="container mt-3">
+  {% for msg in messages %}
+    <div class="alert alert-{{ msg.tags }} alert-dismissible fade show" role="alert">
+      <i class="bi bi-{% if msg.tags == 'success' %}check-circle{% elif msg.tags == 'danger' %}exclamation-circle{% elif msg.tags == 'warning' %}exclamation-triangle{% else %}info-circle{% endif %} me-2"></i>
+      {{ msg }}
+      <button type="button" class="btn-close" data-bs-dismiss="alert"></button>
+    </div>
+  {% endfor %}
+</div>
+
+<!-- ════════════════════════════════════
+     PAGE CONTENT
+════════════════════════════════════ -->
+{% block content %}{% endblock %}
+
+<!-- ════════════════════════════════════
+     FOOTER
+════════════════════════════════════ -->
+<footer class="footer py-5">
+  <div class="container">
+    <div class="row g-4">
+      <div class="col-md-3">
+        <h5>Andronux<span style="color:var(--accent)">Shop</span></h5>
+        <p class="mt-2" style="font-size:.9rem;">Your trusted marketplace for fresh groceries and daily essentials.</p>
+        <div class="d-flex gap-3 mt-3" style="font-size:1.2rem;">
+          <a href="#" style="color:#94a3b8;"><i class="bi bi-facebook"></i></a>
+          <a href="#" style="color:#94a3b8;"><i class="bi bi-instagram"></i></a>
+          <a href="#" style="color:#94a3b8;"><i class="bi bi-twitter-x"></i></a>
+        </div>
+      </div>
+      <div class="col-md-3">
+        <h5>Categories</h5>
+        <ul class="list-unstyled mt-2" style="font-size:.875rem;line-height:2;">
+          <li><a href="{% url 'store:product_list' %}?category=fresh-produce">🥦 Fresh Produce</a></li>
+          <li><a href="{% url 'store:product_list' %}?category=dairy-eggs">🥛 Dairy &amp; Eggs</a></li>
+          <li><a href="{% url 'store:product_list' %}?category=pantry-staples">🌾 Pantry Staples</a></li>
+          <li><a href="{% url 'store:product_list' %}?category=beverages">☕ Beverages</a></li>
+          <li><a href="{% url 'store:product_list' %}?category=snacks">🍿 Snacks</a></li>
+        </ul>
+      </div>
+      <div class="col-md-3">
+        <h5>Quick Links</h5>
+        <ul class="list-unstyled mt-2" style="font-size:.875rem;line-height:2;">
+          <li><a href="{% url 'store:home' %}">Home</a></li>
+          <li><a href="{% url 'store:product_list' %}">All Products</a></li>
+          <li><a href="{% url 'accounts:seller_register' %}">Become a Seller</a></li>
+          {% if user.is_authenticated %}
+            <li><a href="{% url 'orders:order_list' %}">My Orders</a></li>
+          {% endif %}
+        </ul>
+      </div>
+      <div class="col-md-3">
+        <h5>Contact</h5>
+        <ul class="list-unstyled mt-2" style="font-size:.875rem;line-height:2;">
+          <li><i class="bi bi-envelope me-2"></i>support@andronuxshop.com</li>
+          <li><i class="bi bi-telephone me-2"></i>+91 8438963166</li>
+          <li><i class="bi bi-clock me-2"></i>Mon–Sat, 9am – 6pm</li>
+          <li><i class="bi bi-geo-alt me-2"></i>Nagapattinam, Tamil Nadu</li>
+        </ul>
+      </div>
+    </div>
+    <div class="footer-bottom text-center mt-4">
+      <p class="mb-0">&copy; 2026 Powered by Andronuxshop  .</p>
+    </div>
+  </div>
+</footer>
+
+<script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/js/bootstrap.bundle.min.js"></script>
+<script src="{% static 'js/main.js' %}"></script>
+<script>
+  // Wait for DOM to load
+  document.addEventListener('DOMContentLoaded', function() {
+    // Get elements - using correct ID
+    const catContainer = document.getElementById('catScrollContainer');
+    const leftArrow = document.getElementById('catArrowLeft');
+    const rightArrow = document.getElementById('catArrowRight');
+
+    // Debug - check if elements found
+    console.log('Container:', catContainer);
+    console.log('Left arrow:', leftArrow);
+    console.log('Right arrow:', rightArrow);
+
+    if (catContainer && leftArrow && rightArrow) {
+      const getScrollAmount = () => {
+        const firstItem = catContainer.querySelector('.cat-item');
+        if (firstItem) {
+          return firstItem.offsetWidth + 16;
+        }
+        return 200;
+      };
+
+      // Left arrow click
+      leftArrow.onclick = function(e) {
+        e.preventDefault();
+        catContainer.scrollBy({ left: -getScrollAmount(), behavior: 'smooth' });
+      };
+
+      // Right arrow click
+      rightArrow.onclick = function(e) {
+        e.preventDefault();
+        catContainer.scrollBy({ left: getScrollAmount(), behavior: 'smooth' });
+      };
+
+      // Update arrow opacity
+      const updateArrows = () => {
+        const maxScroll = catContainer.scrollWidth - catContainer.clientWidth;
+        leftArrow.style.opacity = catContainer.scrollLeft <= 5 ? '0.4' : '1';
+        rightArrow.style.opacity = maxScroll - catContainer.scrollLeft <= 5 ? '0.4' : '1';
+      };
+
+      catContainer.addEventListener('scroll', updateArrows);
+      window.addEventListener('resize', updateArrows);
+      updateArrows();
+    } else {
+      console.error('Elements not found! Check IDs');
+    }
+  });
+  document.querySelectorAll('.cat-item').forEach(item => {
+  const dropdown = item.querySelector('.cat-dropdown');
+
+  item.addEventListener('mouseenter', () => {
+    const rect = item.getBoundingClientRect();
+
+    dropdown.style.display = 'block';
+    dropdown.style.top = rect.bottom + 'px';
+    dropdown.style.left = rect.left + 'px';
+  });
+
+  item.addEventListener('mouseleave', () => {
+    dropdown.style.display = 'none';
+  });
+});
+
+</script>
+
+{% block extra_js %}{% endblock %}
+</body>
+</html>

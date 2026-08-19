@@ -1,0 +1,27 @@
+{% extends 'base.html' %}
+{% block title %}Payment Failed - ShopHub{% endblock %}
+
+{% block content %}
+<div class="container py-5">
+  <div class="row justify-content-center">
+    <div class="col-md-6 text-center">
+      <div class="card shadow-sm p-5" style="border-radius:20px;">
+        <div style="font-size:5rem;">❌</div>
+        <h2 class="fw-700 mt-3 text-danger">Payment Failed</h2>
+        <p class="text-muted mt-2">
+          Your payment could not be processed. No amount has been deducted.
+          Please try again or use a different payment method.
+        </p>
+        <div class="mt-4 d-flex gap-2 justify-content-center flex-wrap">
+          <a href="{% url 'orders:checkout' %}" class="btn btn-primary">
+            <i class="bi bi-arrow-left me-1"></i>Try Again
+          </a>
+          <a href="{% url 'store:cart' %}" class="btn btn-outline-secondary">
+            <i class="bi bi-bag me-1"></i>Back to Cart
+          </a>
+        </div>
+      </div>
+    </div>
+  </div>
+</div>
+{% endblock %}

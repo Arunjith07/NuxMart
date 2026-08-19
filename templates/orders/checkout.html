@@ -1,0 +1,421 @@
+{% extends 'base.html' %}
+{% block title %}Checkout - ShopHub{% endblock %}
+
+{% block content %}
+<div class="container py-4">
+  <h2 class="fw-700 mb-4"><i class="bi bi-credit-card me-2"></i>Checkout</h2>
+
+  <div class="row g-4">
+    <!-- Shipping & Payment Form -->
+    <div class="col-lg-7">
+
+      <!-- Shipping Address -->
+      <div class="card mb-4">
+        <div class="card-body">
+          <h5 class="fw-700 mb-3"><i class="bi bi-geo-alt me-2 text-primary"></i>Shipping Address</h5>
+
+          {% if addresses %}
+            <div class="mb-3">
+              <label class="form-label fw-500">Saved Addresses</label>
+              {% for addr in addresses %}
+                <div class="form-check mb-2 p-3" style="border:1px solid #e2e8f0;border-radius:8px;cursor:pointer;"
+                     onclick="fillAddress('{{ addr.full_name }}','{{ addr.phone }}','{{ addr.address_line1 }}{% if addr.address_line2 %}, {{ addr.address_line2 }}{% endif %}','{{ addr.city }}','{{ addr.state }}','{{ addr.pincode }}')">
+                  <input class="form-check-input" type="radio" name="saved_addr"
+                         {% if addr.is_default %}checked{% endif %}>
+                  <label class="form-check-label w-100" style="cursor:pointer;">
+                    <strong>{{ addr.label }}</strong> — {{ addr.full_name }}<br>
+                    <small class="text-muted">{{ addr.address_line1 }}, {{ addr.city }}, {{ addr.state }} - {{ addr.pincode }}</small>
+                  </label>
+                </div>
+              {% endfor %}
+              <div class="form-check p-3" style="border:1px solid #e2e8f0;border-radius:8px;"
+                   onclick="clearAddress()">
+                <input class="form-check-input" type="radio" name="saved_addr">
+                <label class="form-check-label fw-500" style="cursor:pointer;">+ Use a new address</label>
+              </div>
+            </div>
+          {% endif %}
+
+          <div class="row g-3" id="addressForm">
+            <div class="col-md-6">
+              <label class="form-label">Full Name *</label>
+              <input type="text" id="ship_name" class="form-control"
+                     value="{{ request.user.get_full_name }}"
+                     placeholder="Full name" required>
+            </div>
+            <div class="col-md-6">
+              <label class="form-label">Phone *</label>
+              <input type="text" id="ship_phone" class="form-control"
+                     value="{{ request.user.phone }}"
+                     placeholder="+91 9999999999" required>
+            </div>
+            <div class="col-12">
+              <label class="form-label">Address *</label>
+              <textarea id="ship_address" class="form-control" rows="2"
+                        placeholder="House/Flat no, Street, Area" required>{{ request.user.address }}</textarea>
+            </div>
+            <div class="col-md-5">
+              <label class="form-label">City *</label>
+              <input type="text" id="ship_city" class="form-control"
+                     value="{{ request.user.city }}" placeholder="City" required>
+            </div>
+            <div class="col-md-4">
+              <label class="form-label">State *</label>
+              <input type="text" id="ship_state" class="form-control"
+                     value="{{ request.user.state }}" placeholder="State" required>
+            </div>
+            <div class="col-md-3">
+              <label class="form-label">Pincode *</label>
+              <input type="text" id="ship_pincode" class="form-control"
+                   value="{{ request.user.pincode }}" placeholder="600001" required>
+               <!-- Show backend errors -->
+                     {% for message in messages %}
+                    {% if 'pincode' in message|lower %}
+            <div class="invalid-feedback d-block">{{ message }}</div>
+             {% endif %}
+            {% endfor %}
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <!-- Payment Method -->
+      <div class="card">
+        <div class="card-body">
+          <h5 class="fw-700 mb-3"><i class="bi bi-wallet me-2 text-primary"></i>Payment Method</h5>
+
+          <div class="d-flex flex-column gap-3">
+
+            <!-- Razorpay -->
+            <div class="p-3" style="border:2px solid #2563eb;border-radius:12px;cursor:pointer;"
+                 id="opt-razorpay" onclick="selectPayment('razorpay')">
+              <div class="form-check">
+                <input class="form-check-input" type="radio" name="payment" id="payRazorpay" checked>
+                <label class="form-check-label w-100" for="payRazorpay">
+                  <div class="d-flex align-items-center justify-content-between">
+                    <div>
+                      <strong>💳 Razorpay</strong>
+                      <div class="text-muted small">Cards, UPI, Net Banking, Wallets</div>
+                    </div>
+                    <div style="background:#072654;color:#fff;padding:4px 12px;border-radius:6px;font-size:0.75rem;font-weight:700;">
+                      RAZORPAY
+                    </div>
+                  </div>
+                </label>
+              </div>
+            </div>
+
+            <!-- Stripe -->
+            <div class="p-3" style="border:1px solid #e2e8f0;border-radius:12px;cursor:pointer;"
+                 id="opt-stripe" onclick="selectPayment('stripe')">
+              <div class="form-check">
+                <input class="form-check-input" type="radio" name="payment" id="payStripe">
+                <label class="form-check-label w-100" for="payStripe">
+                  <div class="d-flex align-items-center justify-content-between">
+                    <div>
+                      <strong>💳 Stripe</strong>
+                      <div class="text-muted small">International Cards (Visa, Mastercard, Amex)</div>
+                    </div>
+                    <div style="background:#635bff;color:#fff;padding:4px 12px;border-radius:6px;font-size:0.75rem;font-weight:700;">
+                      STRIPE
+                    </div>
+                  </div>
+                </label>
+              </div>
+            </div>
+
+            <!-- COD -->
+            <div class="p-3" style="border:1px solid #e2e8f0;border-radius:12px;cursor:pointer;"
+                 id="opt-cod" onclick="selectPayment('cod')">
+              <div class="form-check">
+                <input class="form-check-input" type="radio" name="payment" id="payCOD">
+                <label class="form-check-label w-100" for="payCOD">
+                  <div class="d-flex align-items-center justify-content-between">
+                    <div>
+                      <strong>💵 Cash on Delivery</strong>
+                      <div class="text-muted small">Pay when your order arrives</div>
+                    </div>
+                    <div style="background:#16a34a;color:#fff;padding:4px 12px;border-radius:6px;font-size:0.75rem;font-weight:700;">
+                      COD
+                    </div>
+                  </div>
+                </label>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- Order Summary -->
+    <div class="col-lg-5">
+      <div class="card sticky-top" style="top:90px;">
+        <div class="card-body">
+          <h5 class="fw-700 mb-3">Order Summary</h5>
+
+          {% for item in items %}
+          <div class="d-flex align-items-center gap-2 mb-3">
+            {% if item.product.image %}
+              <img src="{{ item.product.image.url }}" style="width:50px;height:50px;object-fit:cover;border-radius:8px;">
+            {% endif %}
+            <div class="flex-grow-1">
+              <div style="font-size:0.85rem;font-weight:500;">{{ item.product.name|truncatechars:30 }}</div>
+              <small class="text-muted">Qty: {{ item.quantity }} × ₹{{ item.product.price }}</small>
+            </div>
+            <span class="fw-600 text-primary">₹{{ item.subtotal }}</span>
+          </div>
+          {% endfor %}
+
+          <hr>
+          <div class="d-flex justify-content-between mb-2">
+            <span class="text-muted">Subtotal</span>
+            <span>₹{{ subtotal }}</span>
+          </div>
+           <div class="d-flex justify-content-between mb-2">
+            <span class="text-muted">Shipping</span>
+            {% if shipping == 0 %}
+              <span class="text-success fw-500">FREE</span>
+            {% else %}
+              <span>₹{{ shipping }}</span>
+            {% endif %}
+          </div>
+          <div class="d-flex justify-content-between mb-2">
+            <span class="text-muted">Delivery</span>
+            {% if delivery_charge == 0 %}
+              <span class="text-success fw-500">FREE</span>
+            {% else %}
+              <span>₹{{ delivery_charge }}</span>
+            {% endif %}
+          </div>
+
+
+          <hr>
+          <div class="d-flex justify-content-between mb-4">
+            <span class="fw-700 fs-5">Total</span>
+            <span class="fw-700 fs-5 text-primary">₹{{ grand_total }}</span>
+          </div>
+
+          <!-- Pay Button -->
+          <button class="btn btn-primary w-100 py-2 fw-600" id="payBtn" onclick="processPayment()">
+            <i class="bi bi-lock me-2"></i>Place Order — ₹{{ grand_total }}
+          </button>
+          <p class="text-center text-muted small mt-2">
+            <i class="bi bi-shield-lock me-1"></i>Your payment is 100% secure
+          </p>
+        </div>
+      </div>
+    </div>
+  </div>
+</div>
+<!-- Pincode Unserviceable Modal -->
+<div class="modal fade" id="pincodeModal" tabindex="-1" aria-hidden="true">
+    <div class="modal-dialog modal-dialog-centered">
+        <div class="modal-content">
+            <div class="modal-header bg-warning">
+                <h5 class="modal-title text-dark"><i class="bi bi-geo-alt-exclamation me-2"></i>Delivery Unavailable</h5>
+                <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
+            </div>
+            <div class="modal-body text-center py-4">
+                <i class="bi bi-truck" style="font-size:4rem;color:#f59e0b;"></i>
+                <h4 class="mt-3">We don't deliver here yet!</h4>
+                <p class="text-muted">Our service is not available at this pincode.<br>
+                <strong>We are coming soon to your area!</strong></p>
+                <p class="text-muted small">Please check back later or enter a different pincode.</p>
+            </div>
+            <div class="modal-footer justify-content-center">
+                <button type="button" class="btn btn-primary" data-bs-dismiss="modal">OK, I understand</button>
+            </div>
+        </div>
+    </div>
+</div>
+
+
+<!-- Hidden COD form -->
+<form id="codForm" method="post" action="{% url 'payments:cod_order' %}" style="display:none;">
+  {% csrf_token %}
+  <input type="hidden" name="shipping_name" id="hid_name">
+  <input type="hidden" name="shipping_phone" id="hid_phone">
+  <input type="hidden" name="shipping_address" id="hid_address">
+  <input type="hidden" name="shipping_city" id="hid_city">
+  <input type="hidden" name="shipping_state" id="hid_state">
+  <input type="hidden" name="shipping_pincode" id="hid_pincode">
+</form>
+
+<!-- Stripe form -->
+<form id="stripeForm" method="post" action="{% url 'payments:stripe_checkout' %}" style="display:none;">
+  {% csrf_token %}
+  <input type="hidden" name="shipping_name" id="str_name">
+  <input type="hidden" name="shipping_phone" id="str_phone">
+  <input type="hidden" name="shipping_address" id="str_address">
+  <input type="hidden" name="shipping_city" id="str_city">
+  <input type="hidden" name="shipping_state" id="str_state">
+  <input type="hidden" name="shipping_pincode" id="str_pincode">
+</form>
+{% endblock %}
+
+{% block extra_js %}
+<script src="https://checkout.razorpay.com/v1/checkout.js"></script>
+<script>
+let selectedPayment = 'razorpay';
+const VALID_PINCODE_PREFIXES = [
+    '60', '61', '62', '63', '611001',  // Tamil Nadu – add all yours
+];
+function validatePincode(pincode) {
+    if (!/^\d{6}$/.test(pincode)) {
+        return 'Pincode must be exactly 6 digits (numbers only).';
+    }
+    if (pincode.startsWith('0')) {
+        return 'Invalid pincode. Indian pincodes do not start with 0.';
+    }
+    const prefix = pincode.slice(0, 2);
+    if (!VALID_PINCODE_PREFIXES.includes(prefix) && !VALID_PINCODE_PREFIXES.includes(pincode)) {
+        return 'unserviceable';
+    }
+    return null;
+}
+
+
+function selectPayment(method) {
+  selectedPayment = method;
+  ['razorpay','stripe','cod'].forEach(m => {
+    const el = document.getElementById('opt-' + m);
+    el.style.border = m === method ? '2px solid #2563eb' : '1px solid #e2e8f0';
+    el.style.background = m === method ? '#eff6ff' : '';
+  });
+  document.getElementById('pay' + method.charAt(0).toUpperCase() + method.slice(1)).checked = true;
+}
+
+function getShippingData() {
+  return {
+    name: document.getElementById('ship_name').value,
+    phone: document.getElementById('ship_phone').value,
+    address: document.getElementById('ship_address').value,
+    city: document.getElementById('ship_city').value,
+    state: document.getElementById('ship_state').value,
+    pincode: document.getElementById('ship_pincode').value,
+  };
+}
+
+function validateShipping() {
+  const d = getShippingData();
+  if (!d.name || !d.phone || !d.address || !d.city || !d.state || !d.pincode) {
+    alert('Please fill in all shipping address fields.');
+    return false;
+  }
+
+  const pincodeError = validatePincode(d.pincode);
+  if (pincodeError === 'unserviceable') {
+        // ✅ Show the modal instead of alert
+        var myModal = new bootstrap.Modal(document.getElementById('pincodeModal'));
+        myModal.show();
+        return false;
+    } else if (pincodeError === 'format') {
+       alert('Please enter a valid 6‑digit Indian pincode (e.g., 600001).');  // keep alert for format errors (or you can also make a modal)
+        return false;
+    }
+    return true;
+}
+
+function processPayment() {
+  if (!validateShipping()) return;
+  if (selectedPayment === 'razorpay') initiateRazorpay();
+  else if (selectedPayment === 'stripe') initiateStripe();
+  else if (selectedPayment === 'cod') initiateCOD();
+}
+
+function initiateRazorpay() {
+  const btn = document.getElementById('payBtn');
+  btn.disabled = true;
+  btn.innerHTML = '<span class="spinner-border spinner-border-sm me-2"></span>Creating order...';
+
+  fetch("{% url 'payments:create_razorpay_order' %}", {
+    method: 'POST',
+    headers: {
+      'Content-Type': 'application/json',
+      'X-CSRFToken': '{{ csrf_token }}'
+    },
+    body: JSON.stringify({ shipping: getShippingData() })
+  })
+  .then(r => r.json())
+  .then(data => {
+    if (!data.success) {
+      alert('Error: ' + data.error);
+      btn.disabled = false;
+      btn.innerHTML = '<i class="bi bi-lock me-2"></i>Place Order — ₹{{ grand_total }}';
+      return;
+    }
+    const options = {
+      key: data.key,
+      amount: data.amount,
+      currency: data.currency,
+      name: 'ShopHub',
+      description: 'Order Payment',
+      order_id: data.order_id,
+      handler: function(response) {
+        const form = document.createElement('form');
+        form.method = 'POST';
+        form.action = "{% url 'payments:razorpay_callback' %}";
+        ['razorpay_payment_id','razorpay_order_id','razorpay_signature'].forEach(k => {
+          const i = document.createElement('input');
+          i.type = 'hidden'; i.name = k; i.value = response[k];
+          form.appendChild(i);
+        });
+        const csrf = document.createElement('input');
+        csrf.type = 'hidden'; csrf.name = 'csrfmiddlewaretoken';
+        csrf.value = '{{ csrf_token }}';
+        form.appendChild(csrf);
+        document.body.appendChild(form);
+        form.submit();
+      },
+      prefill: data.prefill,
+      theme: { color: '#2563eb' },
+      modal: {
+        ondismiss: function() {
+          btn.disabled = false;
+          btn.innerHTML = '<i class="bi bi-lock me-2"></i>Place Order — ₹{{ grand_total }}';
+        }
+      }
+    };
+    new Razorpay(options).open();
+  })
+  .catch(err => {
+    alert('Network error. Please try again.');
+    btn.disabled = false;
+    btn.innerHTML = '<i class="bi bi-lock me-2"></i>Place Order — ₹{{ grand_total }}';
+  });
+}
+
+function initiateStripe() {
+  const d = getShippingData();
+  ['name','phone','address','city','state','pincode'].forEach(k => {
+    document.getElementById('str_' + k).value = d[k];
+  });
+  document.getElementById('stripeForm').submit();
+}
+
+function initiateCOD() {
+  const d = getShippingData();
+  ['name','phone','address','city','state','pincode'].forEach(k => {
+    document.getElementById('hid_' + k).value = d[k];
+  });
+  document.getElementById('codForm').submit();
+}
+
+function fillAddress(name, phone, addr, city, state, pincode) {
+  document.getElementById('ship_name').value = name;
+  document.getElementById('ship_phone').value = phone;
+  document.getElementById('ship_address').value = addr;
+  document.getElementById('ship_city').value = city;
+  document.getElementById('ship_state').value = state;
+  document.getElementById('ship_pincode').value = pincode;
+}
+
+function clearAddress() {
+  ['ship_name','ship_phone','ship_address','ship_city','ship_state','ship_pincode']
+    .forEach(id => document.getElementById(id).value = '');
+}
+
+
+
+</script>
+{% endblock %}

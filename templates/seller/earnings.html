@@ -1,0 +1,95 @@
+{% extends 'base.html' %}
+{% block title %}Earnings - ShopHub Seller{% endblock %}
+
+{% block content %}
+<div class="container-fluid">
+  <div class="row">
+    <div class="col-md-2 p-0 seller-sidebar">
+      <div class="p-3"><h6 class="fw-700 text-primary">Seller Portal</h6></div>
+      <nav class="nav flex-column">
+        <a class="nav-link" href="{% url 'seller:dashboard' %}"><i class="bi bi-speedometer2 me-2"></i>Dashboard</a>
+        <a class="nav-link" href="{% url 'seller:products' %}"><i class="bi bi-box me-2"></i>My Products</a>
+        <a class="nav-link" href="{% url 'seller:upload_product' %}"><i class="bi bi-plus-circle me-2"></i>Add Product</a>
+        <a class="nav-link" href="{% url 'seller:orders' %}"><i class="bi bi-bag me-2"></i>Orders</a>
+        <a class="nav-link active" href="{% url 'seller:earnings' %}"><i class="bi bi-currency-rupee me-2"></i>Earnings</a>
+        <a class="nav-link" href="{% url 'seller:profile' %}"><i class="bi bi-shop me-2"></i>Shop Profile</a>
+      </nav>
+    </div>
+    <div class="col-md-10 p-4">
+      <h3 class="fw-700 mb-4">Earnings & Payouts</h3>
+
+      <div class="row g-3 mb-4">
+        <div class="col-md-3">
+          <div class="stat-card" style="background:linear-gradient(135deg,#2563eb,#1d4ed8);color:#fff;">
+            <div class="stat-value">₹{{ total_sales|floatformat:0 }}</div>
+            <div class="stat-label">Total Sales</div>
+          </div>
+        </div>
+        <div class="col-md-3">
+          <div class="stat-card" style="background:linear-gradient(135deg,#dc2626,#b91c1c);color:#fff;">
+            <div class="stat-value">₹{{ commission|floatformat:0 }}</div>
+            <div class="stat-label">Platform Commission ({{ profile.commission_rate }}%)</div>
+          </div>
+        </div>
+        <div class="col-md-3">
+          <div class="stat-card" style="background:linear-gradient(135deg,#16a34a,#15803d);color:#fff;">
+            <div class="stat-value">₹{{ net_earnings|floatformat:0 }}</div>
+            <div class="stat-label">Net Earnings</div>
+          </div>
+        </div>
+        <div class="col-md-3">
+          <div class="card p-3 text-center">
+            <div class="text-muted small">Bank Account</div>
+            <div class="fw-600">
+              {% if profile.bank_account %}
+                XXXX{{ profile.bank_account|slice:"-4:" }}
+              {% else %}
+                <a href="{% url 'seller:profile' %}" class="text-primary small">Add bank details</a>
+              {% endif %}
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <!-- Payout history -->
+      <div class="card">
+        <div class="card-body">
+          <h5 class="fw-700 mb-3">Payout History</h5>
+          {% if payouts %}
+            <div class="table-responsive">
+              <table class="table">
+                <thead>
+                  <tr><th>Date</th><th>Amount</th><th>Status</th><th>Transaction ID</th></tr>
+                </thead>
+                <tbody>
+                  {% for payout in payouts %}
+                  <tr>
+                    <td>{{ payout.requested_at|date:"d M Y" }}</td>
+                    <td class="fw-600">₹{{ payout.amount }}</td>
+                    <td>
+                      <span class="badge
+                        {% if payout.status == 'paid' %}bg-success
+                        {% elif payout.status == 'failed' %}bg-danger
+                        {% elif payout.status == 'processing' %}bg-info
+                        {% else %}bg-warning text-dark{% endif %}">
+                        {{ payout.get_status_display }}
+                      </span>
+                    </td>
+                    <td>{{ payout.transaction_id|default:"-" }}</td>
+                  </tr>
+                  {% endfor %}
+                </tbody>
+              </table>
+            </div>
+          {% else %}
+            <div class="text-center py-4 text-muted">
+              <i class="bi bi-wallet2" style="font-size:2rem;"></i>
+              <p class="mt-2">No payouts yet. Contact support to request a payout.</p>
+            </div>
+          {% endif %}
+        </div>
+      </div>
+    </div>
+  </div>
+</div>
+{% endblock %}

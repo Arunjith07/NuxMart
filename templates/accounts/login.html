@@ -1,0 +1,88 @@
+{% extends 'base.html' %}
+{% block title %}Login - ShopHub{% endblock %}
+
+{% block content %}
+<div class="container py-5">
+  <div class="row justify-content-center">
+    <div class="col-md-5">
+
+      <div class="card shadow-sm" style="border-radius:16px;">
+        <div class="card-body p-4">
+          <div class="text-center mb-4">
+            <h2 style="font-weight:700;">Welcome Back 👋</h2>
+            <p class="text-muted">Log in to your ShopHub account</p>
+          </div>
+
+          <form method="post">
+            {% csrf_token %}
+            <div class="mb-3">
+              <label class="form-label fw-500">Username</label>
+              <div class="input-group">
+                <span class="input-group-text"><i class="bi bi-person"></i></span>
+                <input type="text" name="username" class="form-control"
+                       placeholder="Enter your username" required>
+              </div>
+            </div>
+            <div class="mb-3">
+              <label class="form-label fw-500">Password</label>
+              <div class="input-group">
+                <span class="input-group-text"><i class="bi bi-lock"></i></span>
+                <input type="password" name="password" id="passwordField"
+                       class="form-control" placeholder="Enter your password" required>
+                <button class="btn btn-outline-secondary" type="button"
+                        onclick="togglePassword()">
+                  <i class="bi bi-eye" id="eyeIcon"></i>
+                </button>
+              </div>
+            </div>
+
+            <div class="d-flex justify-content-between align-items-center mb-3">
+              <div class="form-check">
+                <input class="form-check-input" type="checkbox" id="rememberMe">
+                <label class="form-check-label" for="rememberMe">Remember me</label>
+              </div>
+              <a href="{% url 'accounts:password_reset' %}" class="text-primary small">Forgot password?</a>
+            </div>
+
+            <button type="submit" class="btn btn-primary w-100 py-2">
+              <i class="bi bi-box-arrow-in-right me-2"></i>Login
+            </button>
+          </form>
+
+          <hr class="my-4">
+
+          <div class="text-center">
+            <p class="text-muted small mb-2">Don't have an account?</p>
+            <a href="{% url 'accounts:register' %}" class="btn btn-outline-primary w-100 mb-2">
+              <i class="bi bi-person-plus me-2"></i>Create Customer Account
+            </a>
+            <a href="{% url 'accounts:seller_register' %}" class="btn btn-outline-warning w-100">
+              <i class="bi bi-shop me-2"></i>Register as B2B Seller
+            </a>
+            <a href="{% url 'accounts:delivery_register' %}" class="btn btn-outline-warning w-100">
+              <i class="bi bi-shop me-2"></i>Register as Delivery Person
+            </a>
+          </div>
+        </div>
+      </div>
+
+    </div>
+  </div>
+</div>
+{% endblock %}
+
+{% block extra_js %}
+<script>
+function togglePassword() {
+  const field = document.getElementById('passwordField');
+  const icon = document.getElementById('eyeIcon');
+  if (field.type === 'password') {
+    field.type = 'text';
+    icon.className = 'bi bi-eye-slash';
+  } else {
+    field.type = 'password';
+    icon.className = 'bi bi-eye';
+  }
+}
+</script>
+{% endblock %}

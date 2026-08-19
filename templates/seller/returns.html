@@ -1,0 +1,87 @@
+{% extends 'base.html' %}
+{% load static %}
+
+{% block title %}Return Requests - ShopHub Seller{% endblock %}
+
+{% block content %}
+<div class="container-fluid">
+    <div class="row">
+        <!-- Sidebar (reuse your seller sidebar) -->
+        <div class="col-md-2 p-0 seller-sidebar">
+            <div class="p-3"><h6 class="fw-700 text-primary">Seller Portal</h6></div>
+            <nav class="nav flex-column">
+                <a class="nav-link" href="{% url 'seller:dashboard' %}"><i class="bi bi-speedometer2 me-2"></i>Dashboard</a>
+                <a class="nav-link" href="{% url 'seller:products' %}"><i class="bi bi-box me-2"></i>My Products</a>
+                <a class="nav-link" href="{% url 'seller:upload_product' %}"><i class="bi bi-plus-circle me-2"></i>Add Product</a>
+                <a class="nav-link" href="{% url 'seller:orders' %}"><i class="bi bi-bag me-2"></i>Orders</a>
+                <a class="nav-link active" href="{% url 'seller:return_requests' %}"><i class="bi bi-arrow-return-left me-2"></i>Returns</a>
+                <a class="nav-link" href="{% url 'seller:earnings' %}"><i class="bi bi-currency-rupee me-2"></i>Earnings</a>
+                <a class="nav-link" href="{% url 'seller:profile' %}"><i class="bi bi-shop me-2"></i>Shop Profile</a>
+            </nav>
+        </div>
+
+        <div class="col-md-10 p-4">
+            <h3 class="fw-700 mb-4"><i class="bi bi-arrow-return-left me-2"></i>Return Requests</h3>
+
+            <div class="card">
+                <div class="card-body p-0">
+                    <div class="table-responsive">
+                        <table class="table table-hover mb-0">
+                            <thead>
+                                <tr>
+                                    <th>Order #</th>
+                                    <th>Product</th>
+                                    <th>Customer</th>
+                                    <th>Reason</th>
+                                    <th>Amount</th>
+                                    <th>Status</th>
+                                    <th>Date</th>
+                                    <th>Action</th>
+                                </tr>
+                            </thead>
+                            <tbody>
+                                {% for return_req in returns %}
+                                <tr>
+                                    <td>
+                                        <a href="{% url 'seller:order_detail' return_req.order_item.order.id %}" class="text-primary">
+                                            {{ return_req.order_item.order.order_number }}
+                                        </a>
+                                    </td>
+                                    <td>{{ return_req.order_item.product.name|truncatechars:30 }}</td>
+                                    <td>{{ return_req.user.username }}</td>
+                                    <td>{{ return_req.get_reason_display }}</td>
+                                    <td>₹{{ return_req.refund_amount }}</td>
+                                    <td>
+                                        <span class="badge
+                                            {% if return_req.status == 'pending' %}bg-warning text-dark
+                                            {% elif return_req.status == 'approved' %}bg-info
+                                            {% elif return_req.status == 'refunded' %}bg-success
+                                            {% elif return_req.status == 'rejected' %}bg-danger
+                                            {% endif %}">
+                                            {{ return_req.get_status_display }}
+                                        </span>
+                                    </td>
+                                    <td>{{ return_req.requested_at|date:"d M Y" }}</td>
+                                    <td>
+                                        <a href="{% url 'seller:handle_return' return_req.id %}" class="btn btn-sm btn-primary">
+                                            <i class="bi bi-eye"></i> View
+                                        </a>
+                                    </td>
+                                </tr>
+                                {% empty %}
+                                <tr>
+                                    <td colspan="8" class="text-center py-4 text-muted">
+                                        <i class="bi bi-inbox" style="font-size:2rem;"></i>
+                                        <p class="mt-2">No return requests yet.</p>
+                                    </td>
+                                </tr>
+                                {% endfor %}
+                            </tbody>
+                        </table>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}
