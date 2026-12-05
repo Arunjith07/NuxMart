@@ -10,10 +10,10 @@ from .models import CustomUser, UserAddress
 @admin.register(CustomUser)
 class CustomUserAdmin(UserAdmin):
     list_display = ['username', 'email', 'first_name', 'last_name',
-                    'user_type', 'is_approved', 'is_active', 'date_joined']
+                    'user_type', 'is_approved', 'is_active','vehicle_number', 'date_joined']
     list_filter = ['user_type', 'is_approved', 'is_active', 'date_joined']
     list_editable = ['is_approved', 'is_active']
-    search_fields = ['username', 'email', 'first_name', 'last_name', 'phone']
+    search_fields = ['username', 'email', 'first_name', 'last_name', 'phone','vehicle_number']
     ordering = ['-date_joined']
     actions = ['approve_sellers', 'deactivate_users']
 
@@ -21,6 +21,21 @@ class CustomUserAdmin(UserAdmin):
         ('Additional Info', {
             'fields': ('user_type', 'phone', 'address', 'city', 'state',
                        'pincode', 'profile_picture', 'is_approved')
+        }),
+        ('Delivery Person', {
+            'fields': ('vehicle_number', 'vehicle_type', 'license_number')
+        }),
+    )
+    add_fieldsets = UserAdmin.add_fieldsets + (
+        ('Additional Info', {
+            'fields': (
+                'email', 'user_type', 'phone',
+                'address', 'city', 'state', 'pincode',
+                'is_approved',
+            )
+        }),
+        ('Delivery Person', {
+            'fields': ('vehicle_number', 'vehicle_type', 'license_number')
         }),
     )
 

@@ -3,6 +3,8 @@ seller/urls.py
 """
 
 from django.urls import path
+
+from seller import api_views
 from . import views
 
 app_name = 'seller'
@@ -21,7 +23,9 @@ urlpatterns = [
     path('order/<int:order_id>/', views.order_detail, name='order_detail'),  # new
     path('order/<int:order_id>/accept/', views.accept_order, name='accept_order'),  # new
     path('order/<int:order_id>/reject/', views.reject_order, name='reject_order'),#new
-path('returns/', views.return_requests, name='return_requests'),
-path('return/<int:return_id>/', views.handle_return, name='handle_return'),
+    path('returns/', views.return_requests, name='return_requests'),
+    path('return/<int:return_id>/', views.handle_return, name='handle_return'),
+    path('api/orders/', api_views.SellerOrdersView.as_view()),
+    path('api/orders/<int:order_id>/status/', api_views.UpdateOrderStatusView.as_view()),
 
 ]

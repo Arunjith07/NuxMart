@@ -122,21 +122,92 @@
                     </div>
                 </div>
             </div>
-            <!-----delivery details --->
-            <div class="card mb-3">
+            <!-- ══════════ DELIVERY DETAILS ══════════ -->
+<div class="card mb-3">
     <div class="card-header bg-light">
         <h5 class="mb-0"><i class="bi bi-truck"></i> Delivery Details</h5>
     </div>
     <div class="card-body">
-        <p><strong>Assigned Delivery Person:</strong>
-            {% if order.assigned_delivery_person %}
-                {{ order.assigned_delivery_person.username }}
-            {% else %}
-                <span class="text-muted">Not assigned yet</span>
-            {% endif %}
-        </p>
-        <p><strong>Picked Up At:</strong> {{ order.picked_up_at|date:"d M Y H:i"|default:"—" }}</p>
-        <p><strong>Delivered At:</strong> {{ order.delivered_at|date:"d M Y H:i"|default:"—" }}</p>
+
+        {% if order.assigned_delivery_person %}
+            <!-- ✅ Delivery person assigned -->
+            <div class="d-flex align-items-center gap-3 mb-3 pb-3 border-bottom">
+                <div style="width:52px;height:52px;border-radius:50%;
+                            background:#E8F5E9;display:flex;align-items:center;
+                            justify-content:center;flex-shrink:0;">
+                    <i class="bi bi-person-circle" style="font-size:1.8rem;color:#2E7D32;"></i>
+                </div>
+                <div class="flex-grow-1">
+                    <div class="fw-700" style="font-size:1rem;">
+                        {{ order.assigned_delivery_person.get_full_name|default:order.assigned_delivery_person.username }}
+                    </div>
+                    <div class="text-muted" style="font-size:0.85rem;">
+                        Delivery Partner
+                    </div>
+                </div>
+                {% if order.assigned_delivery_person.phone %}
+                    <a href="tel:{{ order.assigned_delivery_person.phone }}"
+                       class="btn btn-sm btn-outline-success">
+                        <i class="bi bi-telephone-fill"></i> Call
+                    </a>
+                {% endif %}
+            </div>
+
+            <!-- Contact info -->
+            <div class="row g-2 mb-2" style="font-size:0.9rem;">
+                <div class="col-md-6">
+                    <span class="text-muted">Phone:</span>
+                    <strong>
+                        {{ order.assigned_delivery_person.phone|default:"—" }}
+                    </strong>
+                </div>
+                <div class="col-md-6">
+                    <span class="text-muted">Vehicle Type:</span>
+                    <strong>
+                        {{ order.assigned_delivery_person.vehicle_type|default:"—" }}
+                    </strong>
+                </div>
+                <div class="col-md-6">
+                    <span class="text-muted">Vehicle No:</span>
+                    <strong>
+                        {{ order.assigned_delivery_person.vehicle_number|default:"—" }}
+                    </strong>
+                </div>
+                <div class="col-md-6">
+                    <span class="text-muted">License No:</span>
+                    <strong>
+                        {{ order.assigned_delivery_person.license_number|default:"—" }}
+                    </strong>
+                </div>
+            </div>
+
+        {% else %}
+            <!-- ❌ No delivery person assigned yet -->
+            <div class="text-center py-3">
+                <i class="bi bi-hourglass-split" style="font-size:2rem;color:#FFB300;"></i>
+                <p class="text-muted mt-2 mb-0">
+                    No delivery person assigned yet.
+                </p>
+                <small class="text-muted">
+                    Admin will assign a delivery partner soon.
+                </small>
+            </div>
+        {% endif %}
+
+        <hr>
+
+        <!-- Timeline timestamps -->
+        <div class="row g-2" style="font-size:0.9rem;">
+            <div class="col-md-6">
+                <span class="text-muted">Picked Up At:</span>
+                <strong>{{ order.picked_up_at|date:"d M Y H:i"|default:"—" }}</strong>
+            </div>
+            <div class="col-md-6">
+                <span class="text-muted">Delivered At:</span>
+                <strong>{{ order.delivered_at|date:"d M Y H:i"|default:"—" }}</strong>
+            </div>
+        </div>
+
     </div>
 </div>
 

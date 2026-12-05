@@ -8,12 +8,16 @@ from pathlib import Path
 from decouple import config
 
 BASE_DIR = Path(__file__).resolve().parent.parent
-
+ALLOWED_HOSTS = os.environ.get(
+    'ALLOWED_HOSTS',
+    'localhost,127.0.0.1,10.18.245.23'
+).split(',')
+print("🔍 ALLOWED_HOSTS loaded as:", ALLOWED_HOSTS)
 SECRET_KEY = config('SECRET_KEY', default='Z7Tp5NEg4cIlCKFcSAukPUFsv_yvf6-cVAYYKgKvUoH19JOpRZOzPFbEICiGjzfNF4-SLLs-J1ByPOGlK550xw')
 #SECRET_KEY = os.environ.get('Z7Tp5NEg4cIlCKFcSAukPUFsv_yvf6-cVAYYKgKvUoH19JOpRZOzPFbEICiGjzfNF4-SLLs-J1ByPOGlK550xw')
 DEBUG = config('DEBUG', default=True, cast=bool) == True
-ALLOWED_HOSTS = config('ALLOWED_HOSTS', default='localhost,127.0.0.1').split(',')
 
+ALLOWED_HOSTS =['*']
 INSTALLED_APPS = [
     'django.contrib.admin',
     'django.contrib.auth',
@@ -23,6 +27,8 @@ INSTALLED_APPS = [
     'django.contrib.staticfiles',
     'django.contrib.sites',
     'django.contrib.humanize',
+    'rest_framework',
+    'corsheaders',
 
     # Third party
     'crispy_forms',
@@ -38,6 +44,7 @@ INSTALLED_APPS = [
 ]
 
 MIDDLEWARE = [
+    'corsheaders.middleware.CorsMiddleware',
     'django.middleware.security.SecurityMiddleware',
     'whitenoise.middleware.WhiteNoiseMiddleware',
     'django.contrib.sessions.middleware.SessionMiddleware',
@@ -48,6 +55,22 @@ MIDDLEWARE = [
     'django.middleware.clickjacking.XFrameOptionsMiddleware',
 
 ]
+REST_FRAMEWORK = {
+    'DEFAULT_AUTHENTICATION_CLASSES': (
+        'rest_framework_simplejwt.authentication.JWTAuthentication',
+    ),
+    'DEFAULT_PERMISSION_CLASSES': (
+        'rest_framework.permissions.IsAuthenticatedOrReadOnly',
+    ),
+}
+
+from datetime import timedelta
+SIMPLE_JWT = {
+    'ACCESS_TOKEN_LIFETIME': timedelta(days=1),
+    'REFRESH_TOKEN_LIFETIME': timedelta(days=30),
+}
+CORS_ALLOW_ALL_ORIGINS = True
+CORS_ALLOW_CREDENTIALS = True
 
 ROOT_URLCONF = 'ecommerce.urls'
 DELIVERY_CHARGE = 50

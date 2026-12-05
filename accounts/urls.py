@@ -5,7 +5,7 @@ accounts/urls.py
 from django.urls import path
 from django.contrib.auth import views as auth_views
 from . import views
-
+from . import api_views as account_api
 app_name = 'accounts'
 
 urlpatterns = [
@@ -19,6 +19,7 @@ urlpatterns = [
     path('profile/password/', views.change_password, name='change_password'),
     path('register/delivery/', views.delivery_register, name='delivery_register'),
     path('register/customer/', views.customer_register, name='customer_register'),
+
     # Password Reset (built-in Django views)
     path('password-reset/',
          auth_views.PasswordResetView.as_view(
@@ -42,4 +43,6 @@ urlpatterns = [
              template_name='accounts/password_reset_complete.html'
          ),
          name='password_reset_complete'),
+    path('api/addresses/', account_api.AddressListCreateView.as_view()),
+    path('api/addresses/<int:address_id>/', account_api.AddressDetailView.as_view()),
 ]

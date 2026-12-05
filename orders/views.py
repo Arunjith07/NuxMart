@@ -18,6 +18,8 @@ from django.http import HttpResponse
 from .forms import ReturnRequestForm
 from .utils import validate_indian_pincode
 from django import forms
+from decimal import Decimal
+import uuid
 @login_required
 def checkout(request):
     cart = get_object_or_404(Cart, user=request.user)
@@ -68,11 +70,31 @@ def checkout(request):
 
 
 
+
+
+
 @login_required
 def order_success(request, order_id):
+    '''order = get_object_or_404(Order, id=order_id, user=request.user)
+
+    #grand_total = order.total_amount + order.shipping_charge + order.delivery_charge
+
+    return render(request, 'orders/order_success.html', {'order': order})'''
     order = get_object_or_404(Order, id=order_id, user=request.user)
-    grand_total = order.total_amount + order.shipping_charge
-    return render(request, 'orders/order_success.html', {'order': order,  'grand_total': grand_total,})
+
+    # Apply the same rule to show the breakdown on the success page
+    if order.subtotal >= 500:
+        shipping = 0  # free
+        delivery_charge = settings.DELIVERY_CHARGE  # added
+    else:
+        shipping = settings.DELIVERY_CHARGE  # added
+        delivery_charge = 0  # free
+
+    return render(request, 'orders/order_success.html', {
+        'order': order,
+        'shipping': shipping,
+        'delivery_charge': delivery_charge,
+    })
 
 
 @login_required

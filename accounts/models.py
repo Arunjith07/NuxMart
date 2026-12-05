@@ -6,6 +6,8 @@ Phase 2 - Custom User Model with multi-type support
 from django.contrib.auth.models import AbstractUser
 from django.db import models
 
+from ecommerce import settings
+
 
 class CustomUser(AbstractUser):
     USER_TYPE_CHOICES = (
@@ -28,7 +30,9 @@ class CustomUser(AbstractUser):
     profile_picture = models.ImageField(upload_to='profiles/', blank=True, null=True)
     is_approved = models.BooleanField(default=True)
     # Sellers start as unapproved until admin approves
-
+    vehicle_number = models.CharField(max_length=20, blank=True)
+    vehicle_type = models.CharField(max_length=50, blank=True)  # Bike / Scooter / Van
+    license_number = models.CharField(max_length=30, blank=True)
     def is_seller(self):
         return self.user_type == 'seller'
 
@@ -46,7 +50,7 @@ class CustomUser(AbstractUser):
 class UserAddress(models.Model):
     """Multiple saved addresses per user"""
     user = models.ForeignKey(
-        CustomUser, on_delete=models.CASCADE, related_name='addresses'
+        settings.AUTH_USER_MODEL, on_delete=models.CASCADE, related_name='addresses'
     )
     label = models.CharField(max_length=50, default='Home')
     full_name = models.CharField(max_length=200)
@@ -57,9 +61,10 @@ class UserAddress(models.Model):
     state = models.CharField(max_length=100)
     pincode = models.CharField(max_length=10)
     is_default = models.BooleanField(default=False)
+    created_at = models.DateTimeField(auto_now_add=True)
 
     class Meta:
-        ordering = ['-is_default']
+        ordering = ['-is_default', '-created_at']
 
     def __str__(self):
-        return f"{self.label} - {self.user.username}"
+        return f"{self.label} - {self.address_line1}, {self.city}"

@@ -19,8 +19,33 @@
             <div class="row g-2" style="font-size:0.9rem;">
               <div class="col-6 text-muted">Order Number</div>
               <div class="col-6 fw-600">{{ order.order_number }}</div>
-              <div class="col-6 text-muted">Total Amount</div>
-              <div class="col-6 fw-600 text-primary">₹{{ order.grand_total }}</div>
+              <!-- Item Subtotal -->
+<div class="col-6 text-muted">Item Total</div>
+<div class="col-6">₹{{ order.subtotal }}</div>
+
+<!-- 2. Shipping Fee -->
+      <div class="col-6 text-muted">Packaging Fee</div>
+      <div class="col-6 fw-600">
+        {% if shipping == 0 %}
+          <span class="text-success">FREE</span>
+        {% else %}
+          ₹{{ shipping }}
+        {% endif %}
+      </div>
+
+      <!-- 3. Delivery Charge -->
+      <div class="col-6 text-muted">Delivery Charge</div>
+      <div class="col-6 fw-600">
+        {% if delivery_charge == 0 %}
+          <span class="text-success">FREE</span>
+        {% else %}
+          ₹{{ delivery_charge }}
+        {% endif %}
+      </div>
+
+<!-- Grand Total -->
+<div class="col-6 fw-700 text-muted">Total Amount</div>
+<div class="col-6 fw-700 text-primary">₹{{ order.total_amount }}</div>
               <div class="col-6 text-muted">Payment Method</div>
               <div class="col-6 fw-600 text-capitalize">{{ order.payment_method }}</div>
               <div class="col-6 text-muted">Payment Status</div>

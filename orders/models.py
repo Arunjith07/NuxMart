@@ -47,7 +47,7 @@ class Order(models.Model):
     #shipping_charge = models.DecimalField(max_digits=6, decimal_places=2, default=0)
     shipping_charge = models.DecimalField(max_digits=10, decimal_places=2, default=settings.DELIVERY_CHARGE)
     total_amount = models.DecimalField(max_digits=10, decimal_places=2)
-
+    delivery_charge = models.DecimalField(max_digits=10, decimal_places=2, default=0)
     # Shipping info
     shipping_name = models.CharField(max_length=200)
     shipping_phone = models.CharField(max_length=15)
